@@ -258,7 +258,10 @@ async def costwise_gain() -> str:
         try:
             from costwise.integrations.ponytail import PonytailReader
 
-            reader = PonytailReader(config.integrations.ponytail_config_path)
+            reader = PonytailReader(
+                config.integrations.ponytail_config_path,
+                mode_override=config.integrations.ponytail_mode,
+            )
             pt_config = reader.get_config()
             if pt_config.enabled:
                 result["layers"]["ponytail"] = {

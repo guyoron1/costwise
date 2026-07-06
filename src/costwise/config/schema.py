@@ -93,6 +93,9 @@ class FeedbackConfig(BaseModel):
     min_requests_for_tuning: int = 20
     max_nudges_per_hour: int = 5
     target_false_downgrade_rate: float = 0.03
+    weight_max_drift: float = 0.30
+    weight_adjustment_interval_s: float = 3600.0
+    weight_correlation_window_hours: int = 24
 
 
 class IntegrationsConfig(BaseModel):
@@ -105,6 +108,7 @@ class IntegrationsConfig(BaseModel):
     rtk_db_path: str = ""
     ponytail_enabled: bool = True
     ponytail_config_path: str = ""
+    ponytail_mode: str = ""
 
 
 class CostwiseConfig(BaseModel):

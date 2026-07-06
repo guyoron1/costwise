@@ -13,7 +13,7 @@ _PUNCT = re.compile(r"[^\w\s]", re.UNICODE)
 _WHITESPACE = re.compile(r"\s+")
 
 
-def _extract_user_text(messages: list[dict]) -> str:
+def extract_user_text(messages: list[dict]) -> str:
     """Extract text from the last user message."""
     for msg in reversed(messages):
         if msg.get("role") != "user":
@@ -30,7 +30,7 @@ def _extract_user_text(messages: list[dict]) -> str:
     return ""
 
 
-def _normalize(text: str) -> str:
+def normalize(text: str) -> str:
     """Normalize text for hashing: lowercase, strip punctuation, collapse whitespace."""
     text = text.lower()
     text = _PUNCT.sub(" ", text)
@@ -40,14 +40,14 @@ def _normalize(text: str) -> str:
 
 def fingerprint(messages: list[dict]) -> str:
     """Produce a SHA-256 hash from the last user message, normalized."""
-    text = _extract_user_text(messages)
-    normalized = _normalize(text)
+    text = extract_user_text(messages)
+    normalized = normalize(text)
     return hashlib.sha256(normalized.encode()).hexdigest()
 
 
 def _word_set(text: str) -> set[str]:
     """Extract word set from normalized text."""
-    normalized = _normalize(text)
+    normalized = normalize(text)
     return set(normalized.split()) if normalized else set()
 
 
@@ -65,8 +65,8 @@ def similarity(messages_a: list[dict], messages_b: list[dict]) -> float:
     if fp_a == fp_b:
         return 1.0
 
-    text_a = _extract_user_text(messages_a)
-    text_b = _extract_user_text(messages_b)
+    text_a = extract_user_text(messages_a)
+    text_b = extract_user_text(messages_b)
     words_a = _word_set(text_a)
     words_b = _word_set(text_b)
 

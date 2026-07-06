@@ -137,3 +137,61 @@ class TestTunerConfig:
         assert len(history) == 1
         assert history[0]["field"] == "simple_threshold"
         assert "retry on SIMPLE" in history[0]["reason"]
+
+
+class TestMaybeRelax:
+    async def test_relaxes_when_false_downgrade_rate_low(self, store: TrackingStore) -> None:
+        """Thresholds should relax when false_downgrade_rate is very low."""
+        cc = ClassifierConfig(simple_threshold=0.15, complex_threshold=0.45)
+        fc = FeedbackConfig(
+            min_requests_for_tuning=0,
+            target_false_downgrade_rate=0.03,
+        )
+        tuner = ThresholdTuner(cc, fc, store)
+        tuner._request_count = 100
+        relaxed = await tuner.maybe_relax()
+        assert relaxed is True
+        assert cc.simple_threshold > 0.15
+        assert cc.complex_threshold > 0.45
+
+    async def test_no_relax_when_rate_above_threshold(self, store: TrackingStore) -> None:
+        """No relaxation when false_downgrade_rate is above target * 0.3."""
+        from costwise.tracking.store import RoutingRecord
+        cc = ClassifierConfig(simple_threshold=0.15, complex_threshold=0.45)
+        fc = FeedbackConfig(
+            min_requests_for_tuning=0,
+            target_false_downgrade_rate=0.03,
+        )
+        tuner = ThresholdTuner(cc, fc, store)
+        tuner._request_count = 100
+        for i in range(10):
+            await store.record_request(RoutingRecord(
+                endpoint="/v1/messages", request_model="claude-opus-4-7",
+                routed_model="claude-haiku-4-5", tier="SIMPLE",
+                request_tier="COMPLEX",
+            ))
+        for i in range(5):
+            await store.record_retry_event(
+                session_id="s1", original_request_id=i + 1,
+                retry_request_id=100 + i, content_hash=f"h{i}",
+                similarity_score=0.9, original_tier="SIMPLE",
+                original_model="claude-opus-4-7", time_delta_s=30.0,
+                was_downgraded=True,
+            )
+        relaxed = await tuner.maybe_relax()
+        assert relaxed is False
+        assert cc.simple_threshold == pytest.approx(0.15)
+
+    async def test_relax_respects_max_bounds(self, store: TrackingStore) -> None:
+        """Relaxed thresholds should never exceed configured max."""
+        cc = ClassifierConfig(simple_threshold=0.39, complex_threshold=0.79)
+        fc = FeedbackConfig(
+            min_requests_for_tuning=0,
+            simple_threshold_max=0.40,
+            complex_threshold_max=0.80,
+        )
+        tuner = ThresholdTuner(cc, fc, store)
+        tuner._request_count = 100
+        await tuner.maybe_relax()
+        assert cc.simple_threshold <= 0.40
+        assert cc.complex_threshold <= 0.80

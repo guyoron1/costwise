@@ -96,19 +96,19 @@ def _count_tokens_approx(messages: list[dict]) -> int:
     return total_chars // 4
 
 
-def _extract_text(messages: list[dict]) -> str:
-    """Concatenate all text content from messages."""
-    parts: list[str] = []
-    for msg in messages:
-        content = msg.get("content", "")
-        if isinstance(content, str):
-            parts.append(content)
-        elif isinstance(content, list):
-            for block in content:
-                if isinstance(block, dict):
-                    if "text" in block:
-                        parts.append(block["text"])
-    return "\n".join(parts)
+def _extract_last_user_text(messages: list[dict]) -> str:
+    """Extract text content from the last user message only."""
+    for msg in reversed(messages):
+        if msg.get("role") == "user":
+            content = msg.get("content", "")
+            if isinstance(content, str):
+                return content
+            if isinstance(content, list):
+                return "\n".join(
+                    b.get("text", "") for b in content
+                    if isinstance(b, dict) and "text" in b
+                )
+    return ""
 
 
 def _count_images(messages: list[dict]) -> int:
@@ -127,18 +127,7 @@ def _count_images(messages: list[dict]) -> int:
 
 def _detect_intent(messages: list[dict]) -> str:
     """Detect task intent from the last user message."""
-    last_user_msg = ""
-    for msg in reversed(messages):
-        if msg.get("role") == "user":
-            content = msg.get("content", "")
-            if isinstance(content, str):
-                last_user_msg = content
-            elif isinstance(content, list):
-                last_user_msg = " ".join(
-                    b.get("text", "") for b in content if isinstance(b, dict)
-                )
-            break
-
+    last_user_msg = _extract_last_user_text(messages)
     if not last_user_msg:
         return "unknown"
 
@@ -191,14 +180,14 @@ def extract_signals(request_body: dict) -> SignalBundle:
             b.get("text", "") for b in system if isinstance(b, dict)
         )
 
-    full_text = _extract_text(messages)
+    current_text = _extract_last_user_text(messages)
 
     has_tools = bool(tools) or tool_choice is not None
-    code_matches = _CODE_PATTERN.findall(full_text)
+    code_matches = _CODE_PATTERN.findall(current_text)
 
     intent = _detect_intent(messages)
-    error_severity = _compute_error_severity(full_text)
-    multi_file_scope, referenced_file_count = _detect_file_scope(full_text)
+    error_severity = _compute_error_severity(current_text)
+    multi_file_scope, referenced_file_count = _detect_file_scope(current_text)
 
     return SignalBundle(
         token_count=_count_tokens_approx(messages) + len(system_text) // 4,
@@ -207,8 +196,8 @@ def extract_signals(request_body: dict) -> SignalBundle:
         has_code=bool(code_matches),
         code_block_count=len(code_matches),
         conversation_depth=len(messages),
-        has_error_context=bool(_ERROR_KEYWORDS.search(full_text)),
-        has_retry_context=bool(_RETRY_KEYWORDS.search(full_text)),
+        has_error_context=bool(_ERROR_KEYWORDS.search(current_text)),
+        has_retry_context=bool(_RETRY_KEYWORDS.search(current_text)),
         has_system_prompt=bool(system_text),
         system_prompt_length=len(system_text),
         image_count=_count_images(messages),

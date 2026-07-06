@@ -5,8 +5,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 
-from costwise.feedback.fingerprint import fingerprint
+from costwise.feedback.fingerprint import extract_user_text, fingerprint, normalize
 from costwise.tracking.store import TrackingStore
+
+_TIER_RANK = {"SIMPLE": 0, "MEDIUM": 1, "COMPLEX": 2}
 
 
 @dataclass(frozen=True)
@@ -52,6 +54,9 @@ class RetryDetector:
         if not recent:
             return None
 
+        current_text = normalize(extract_user_text(messages))
+        current_words = set(current_text.split()) if current_text else set()
+
         best_match: dict | None = None
         best_score = 0.0
 
@@ -63,18 +68,15 @@ class RetryDetector:
             if stored_hash == content_hash:
                 score = 1.0
             else:
-                stored_tokens = record.get("prompt_tokens") or 0
-                approx_tokens = sum(
-                    len(m.get("content", "")) // 4
-                    for m in messages
-                    if isinstance(m.get("content"), str)
-                )
-                if stored_tokens > 0 and approx_tokens > 0:
-                    ratio = min(stored_tokens, approx_tokens) / max(stored_tokens, approx_tokens)
-                    if ratio < 0.5:
-                        continue
-
-                score = self._jaccard_from_hash(content_hash, stored_hash)
+                stored_text = record.get("normalized_content") or ""
+                if not stored_text:
+                    continue
+                stored_words = set(stored_text.split())
+                if not current_words or not stored_words:
+                    continue
+                intersection = current_words & stored_words
+                union = current_words | stored_words
+                score = len(intersection) / len(union)
 
             if score >= self._similarity_threshold and score > best_score:
                 best_score = score
@@ -83,7 +85,16 @@ class RetryDetector:
         if best_match is None:
             return None
 
-        was_downgraded = best_match.get("routed_model") is not None
+        routed_model = best_match.get("routed_model")
+        if routed_model is None:
+            was_downgraded = False
+        else:
+            routed_tier = best_match.get("tier", "")
+            orig_model_tier = best_match.get("request_tier") or routed_tier
+            was_downgraded = (
+                _TIER_RANK.get(orig_model_tier, 0)
+                > _TIER_RANK.get(routed_tier, 0)
+            )
         ts_str = best_match.get("timestamp", "")
         try:
             record_time = datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
@@ -103,16 +114,3 @@ class RetryDetector:
             was_downgraded=was_downgraded,
         )
 
-    def _jaccard_from_hash(self, hash_a: str, hash_b: str) -> float:
-        """Rough similarity from hash hex chars (fast heuristic, not semantic).
-
-        For exact semantic similarity we'd need the original text, but this
-        catches near-identical content that differs only in normalization edge cases.
-        """
-        set_a = set(hash_a[i:i+4] for i in range(0, len(hash_a) - 3))
-        set_b = set(hash_b[i:i+4] for i in range(0, len(hash_b) - 3))
-        if not set_a or not set_b:
-            return 0.0
-        intersection = set_a & set_b
-        union = set_a | set_b
-        return len(intersection) / len(union)

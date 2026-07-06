@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 from unittest.mock import MagicMock, patch
 
+from costwise.core.models import RoutingDecision, Tier
 from costwise.proxy.vertex import build_vertex_url, prepare_vertex_headers, vertex_base_url
 
 
@@ -131,3 +132,80 @@ class TestVertexAuthProvider:
 
         mock_creds.refresh.assert_not_called()
         assert token == "cached-token"
+
+
+# ---------------------------------------------------------------------------
+# Thinking parameter handling on tier downgrade
+# ---------------------------------------------------------------------------
+
+class TestThinkingParameterDowngrade:
+    """When routing to SIMPLE tier (Haiku), adaptive thinking must be disabled."""
+
+    def _make_decision(self, tier: Tier, routed_model: str = "claude-haiku-4-5") -> RoutingDecision:
+        return RoutingDecision(
+            original_model="claude-opus-4-6",
+            routed_model=routed_model,
+            tier=tier,
+            provider="anthropic",
+            api_base="",
+            confidence=0.9,
+            reason="test",
+        )
+
+    def _forward(self, decision, request_body):
+        from costwise.config.schema import CostwiseConfig
+        from costwise.proxy.server import _prepare_forward
+        config = CostwiseConfig()
+        _, send_body, _ = _prepare_forward(
+            config, decision, request_body, "/v1/messages", MagicMock(), lambda x: MagicMock(),
+        )
+        return send_body
+
+    def test_adaptive_thinking_disabled_for_simple_tier(self):
+        decision = self._make_decision(Tier.SIMPLE)
+        body = {
+            "model": "claude-opus-4-6",
+            "messages": [{"role": "user", "content": "hi"}],
+            "thinking": {"type": "adaptive"},
+        }
+        result = self._forward(decision, body)
+        assert result["thinking"] == {"type": "disabled"}
+
+    def test_thinking_preserved_for_medium_tier(self):
+        decision = self._make_decision(Tier.MEDIUM, routed_model="claude-sonnet-4-6")
+        body = {
+            "model": "claude-opus-4-6",
+            "messages": [{"role": "user", "content": "refactor auth"}],
+            "thinking": {"type": "adaptive"},
+        }
+        result = self._forward(decision, body)
+        assert result["thinking"] == {"type": "adaptive"}
+
+    def test_thinking_preserved_for_complex_tier(self):
+        decision = self._make_decision(Tier.COMPLEX, routed_model="claude-opus-4-6")
+        body = {
+            "model": "claude-opus-4-6",
+            "messages": [{"role": "user", "content": "debug crash"}],
+            "thinking": {"type": "adaptive"},
+        }
+        result = self._forward(decision, body)
+        assert result["thinking"] == {"type": "adaptive"}
+
+    def test_no_thinking_field_unchanged(self):
+        decision = self._make_decision(Tier.SIMPLE)
+        body = {
+            "model": "claude-opus-4-6",
+            "messages": [{"role": "user", "content": "hi"}],
+        }
+        result = self._forward(decision, body)
+        assert "thinking" not in result
+
+    def test_enabled_thinking_disabled_for_simple(self):
+        decision = self._make_decision(Tier.SIMPLE)
+        body = {
+            "model": "claude-opus-4-6",
+            "messages": [{"role": "user", "content": "hi"}],
+            "thinking": {"type": "enabled", "budget_tokens": 5000},
+        }
+        result = self._forward(decision, body)
+        assert result["thinking"] == {"type": "disabled"}

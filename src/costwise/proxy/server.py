@@ -21,7 +21,15 @@ from costwise.core.models import RoutingDecision, SignalBundle, Tier
 from costwise.core.pricing import PricingRegistry
 from costwise.core.router import Router, RouterConfig
 from costwise.feedback.detector import RetryDetector, RetryEvent
-from costwise.feedback.fingerprint import fingerprint as compute_fingerprint
+from costwise.feedback.fingerprint import (
+    extract_user_text,
+)
+from costwise.feedback.fingerprint import (
+    fingerprint as compute_fingerprint,
+)
+from costwise.feedback.fingerprint import (
+    normalize as normalize_text,
+)
 from costwise.feedback.tuner import ThresholdTuner
 from costwise.feedback.weight_learner import WeightLearner
 from costwise.graph.cache import GraphCache
@@ -115,6 +123,8 @@ def _build_record(
     prune_result: PruneResult | None = None,
     content_hash: str | None = None,
     ponytail_mode: str | None = None,
+    request_tier: str | None = None,
+    normalized_content: str | None = None,
 ) -> RoutingRecord:
     return RoutingRecord(
         endpoint=endpoint,
@@ -135,6 +145,8 @@ def _build_record(
         messages_pruned=prune_result.dropped_entries if prune_result else None,
         content_hash=content_hash,
         ponytail_mode=ponytail_mode,
+        request_tier=request_tier,
+        normalized_content=normalized_content,
     )
 
 
@@ -173,11 +185,12 @@ def create_app(config: CostwiseConfig, store: TrackingStore) -> FastAPI:
             similarity_threshold=config.feedback.similarity_threshold,
         )
         tuner = ThresholdTuner(router.config.classifier, config.feedback, store)
-        weight_learner = WeightLearner(store, router.config.classifier)
+        weight_learner = WeightLearner(store, router.config.classifier, config.feedback)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await store.initialize()
+        await store.purge_old_records(config.tracking.retention_days)
         graph_cache.get()
         set_ready(True)
         yield
@@ -233,27 +246,76 @@ def create_app(config: CostwiseConfig, store: TrackingStore) -> FastAPI:
 
         target_url = f"/{path}"
         is_streaming = request_body.get("stream", False)
+        is_messages_endpoint = "/messages" in path and "count_tokens" not in path
+
+        # Non-messages endpoints (count_tokens, etc.) — pass through without routing
+        if not is_messages_endpoint and body_bytes:
+            if vertex_auth:
+                model_name = request_body.get("model", "claude-opus-4-6")
+                client, send_url, vheaders = _apply_vertex(model_name, False)
+                vbody = dict(request_body)
+                vbody.pop("model", None)
+                vbody["anthropic_version"] = "vertex-2023-10-16"
+                for key in _VERTEX_STRIP_FIELDS:
+                    vbody.pop(key, None)
+                upstream_resp = await client.request(
+                    method=request.method, url=send_url,
+                    headers=vheaders, content=json.dumps(vbody).encode(),
+                )
+            else:
+                upstream_resp = await default_client.request(
+                    method=request.method, url=target_url,
+                    headers=headers, content=body_bytes,
+                )
+            resp_headers = {
+                k: v for k, v in upstream_resp.headers.items()
+                if k.lower() not in ("content-encoding", "content-length", "transfer-encoding")
+            }
+            try:
+                return JSONResponse(
+                    content=upstream_resp.json(),
+                    status_code=upstream_resp.status_code,
+                    headers=resp_headers,
+                )
+            except (json.JSONDecodeError, ValueError):
+                return JSONResponse(
+                    content=upstream_resp.text,
+                    status_code=upstream_resp.status_code,
+                    headers=resp_headers,
+                )
 
         # ── Fingerprint + Retry Detection ────────────────
         content_hash: str | None = None
+        normalized_content: str | None = None
         retry_event = None
         messages = request_body.get("messages", [])
         if retry_detector and messages:
             content_hash = compute_fingerprint(messages)
+            normalized_content = normalize_text(extract_user_text(messages))
             retry_event = await retry_detector.check(session_id, messages, content_hash)
 
         if tuner:
             tuner.record_request()
 
         # ── Classification + Routing + Budget Check ──────
-        ponytail_mode = PonytailReader().get_mode()
+        ponytail_mode = PonytailReader(
+            config.integrations.ponytail_config_path,
+            mode_override=config.integrations.ponytail_mode,
+        ).get_mode()
         graph = graph_cache.get()
         per_tier_rates = await store.get_retry_rate_by_tier(window_minutes=1440)
         decision = router.route(request_body, graph=graph, retry_rates=per_tier_rates)
 
+        # Look up original model's tier for downgrade detection
+        orig_info = router.registry.get(decision.original_model)
+        request_tier = orig_info.tier.value if orig_info else "COMPLEX"
+
         # ── Log routing decision ─────────────────────────────
         if decision.is_rerouted:
-            savings = f" savings=${decision.estimated_savings_usd:.4f}" if decision.estimated_savings_usd else ""
+            savings = (
+                f" savings=${decision.estimated_savings_usd:.4f}"
+                if decision.estimated_savings_usd else ""
+            )
             logger.info(
                 "▸ route: %s → %s (tier=%s%s) — %s",
                 decision.original_model, decision.routed_model,
@@ -357,6 +419,8 @@ def create_app(config: CostwiseConfig, store: TrackingStore) -> FastAPI:
                 ponytail_mode=ponytail_mode,
                 signal_snapshot=router.last_signals,
                 weight_learner=weight_learner,
+                request_tier=request_tier,
+                normalized_content=normalized_content,
             )
 
         # ── Non-streaming with fallback retry ────────────
@@ -468,6 +532,8 @@ def create_app(config: CostwiseConfig, store: TrackingStore) -> FastAPI:
             prune_result=prune_result,
             content_hash=content_hash,
             ponytail_mode=ponytail_mode,
+            request_tier=request_tier,
+            normalized_content=normalized_content,
         )
         request_id = await store.record_request(record)
 
@@ -479,6 +545,8 @@ def create_app(config: CostwiseConfig, store: TrackingStore) -> FastAPI:
         request_count += 1
         if weight_learner and request_count % 100 == 0:
             await weight_learner.maybe_adjust()
+        if tuner and request_count % 50 == 0:
+            await tuner.maybe_relax()
 
         # ── Feedback: record retry event + nudge tuner ───
         if retry_event and retry_event.was_downgraded:
@@ -545,6 +613,9 @@ def _prepare_forward(
         send_body = dict(request_body)
         send_body["model"] = decision.routed_model
 
+        if decision.tier == Tier.SIMPLE and "thinking" in send_body:
+            send_body["thinking"] = {"type": "disabled"}
+
         source_fmt = detect_format(request_body)
         target_provider = decision.provider
         needs_translation = (
@@ -586,6 +657,8 @@ async def _handle_streaming(
     ponytail_mode: str | None = None,
     signal_snapshot: SignalBundle | None = None,
     weight_learner: WeightLearner | None = None,
+    request_tier: str | None = None,
+    normalized_content: str | None = None,
 ) -> StreamingResponse:
     async def stream_generator() -> AsyncIterator[bytes]:
         prompt_tokens: int | None = None
@@ -654,6 +727,8 @@ async def _handle_streaming(
                 prune_result=prune_result,
                 content_hash=content_hash,
                 ponytail_mode=ponytail_mode,
+                request_tier=request_tier,
+                normalized_content=normalized_content,
             )
             request_id = await store.record_request(record)
 
@@ -662,6 +737,8 @@ async def _handle_streaming(
                 await store.record_signal_snapshot(request_id, signal_snapshot)
             if weight_learner:
                 await weight_learner.maybe_adjust()
+            if tuner:
+                await tuner.maybe_relax()
 
             if retry_event and retry_event.was_downgraded:
                 await store.record_retry_event(

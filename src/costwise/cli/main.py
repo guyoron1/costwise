@@ -2,10 +2,15 @@
 
 from __future__ import annotations
 
+import logging
+
 import click
 
 from costwise.config.loader import load_config
 from costwise.tracking.store import TrackingStore
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(name)s: %(message)s")
+logging.getLogger("costwise").setLevel(logging.INFO)
 
 
 @click.group()
@@ -80,6 +85,7 @@ def mcp_cmd() -> None:
 
 # Register subcommands
 from costwise.cli.doctor_cmd import doctor  # noqa: E402
+from costwise.cli.eval_cmd import eval_cmd  # noqa: E402
 from costwise.cli.gain_cmd import gain  # noqa: E402
 from costwise.cli.setup_cmd import setup  # noqa: E402
 from costwise.cli.wrap_cmd import wrap  # noqa: E402
@@ -88,3 +94,4 @@ cli.add_command(gain)
 cli.add_command(doctor)
 cli.add_command(wrap)
 cli.add_command(setup)
+cli.add_command(eval_cmd)

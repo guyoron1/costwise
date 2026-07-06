@@ -9,9 +9,16 @@ import pytest
 from costwise.integrations.ponytail import (
     PonytailReader,
     _read_config_mode,
+    _read_env_mode,
     _read_runtime_mode,
     get_ponytail_mode,
 )
+
+
+@pytest.fixture(autouse=True)
+def _clean_ponytail_env(monkeypatch):
+    """Ensure PONYTAIL_DEFAULT_MODE is unset unless a test explicitly sets it."""
+    monkeypatch.delenv("PONYTAIL_DEFAULT_MODE", raising=False)
 
 
 @pytest.fixture()
@@ -73,6 +80,32 @@ class TestConfigModeReading:
     def test_invalid_json_returns_none(self, ponytail_config):
         ponytail_config.write_text("not json", encoding="utf-8")
         assert _read_config_mode(ponytail_config) is None
+
+
+class TestEnvVarReading:
+    def test_env_var_mode_detected(self, monkeypatch):
+        monkeypatch.setenv("PONYTAIL_DEFAULT_MODE", "ultra")
+        assert _read_env_mode() == "ultra"
+
+    def test_env_var_invalid_mode_ignored(self, monkeypatch):
+        monkeypatch.setenv("PONYTAIL_DEFAULT_MODE", "turbo")
+        assert _read_env_mode() is None
+
+    def test_env_var_empty_ignored(self, monkeypatch):
+        monkeypatch.setenv("PONYTAIL_DEFAULT_MODE", "")
+        assert _read_env_mode() is None
+
+    def test_env_var_unset_returns_none(self, monkeypatch):
+        monkeypatch.delenv("PONYTAIL_DEFAULT_MODE", raising=False)
+        assert _read_env_mode() is None
+
+    def test_env_var_case_insensitive(self, monkeypatch):
+        monkeypatch.setenv("PONYTAIL_DEFAULT_MODE", "FULL")
+        assert _read_env_mode() == "full"
+
+    def test_env_var_whitespace_stripped(self, monkeypatch):
+        monkeypatch.setenv("PONYTAIL_DEFAULT_MODE", "  lite  ")
+        assert _read_env_mode() == "lite"
 
 
 class TestPonytailReader:
@@ -140,6 +173,37 @@ class TestPonytailReader:
         _write_config(ponytail_config, mode="full")
         cfg = PonytailReader(ponytail_config, runtime_flag).get_config()
         assert cfg.config_path == str(ponytail_config)
+
+    def test_env_var_overrides_config_file(self, monkeypatch, ponytail_config, runtime_flag):
+        monkeypatch.setenv("PONYTAIL_DEFAULT_MODE", "ultra")
+        _write_config(ponytail_config, default_mode="lite")
+        reader = PonytailReader(ponytail_config, runtime_flag)
+        assert reader.get_mode() == "ultra"
+
+    def test_env_var_overrides_when_no_files(self, monkeypatch, tmp_path):
+        monkeypatch.setenv("PONYTAIL_DEFAULT_MODE", "full")
+        reader = PonytailReader(tmp_path / "nope.json", tmp_path / "nope-flag")
+        assert reader.get_mode() == "full"
+
+    def test_mode_override_takes_priority(self, monkeypatch, ponytail_config, runtime_flag):
+        monkeypatch.setenv("PONYTAIL_DEFAULT_MODE", "lite")
+        _write_config(ponytail_config, default_mode="full")
+        runtime_flag.write_text("full", encoding="utf-8")
+        reader = PonytailReader(ponytail_config, runtime_flag, mode_override="ultra")
+        assert reader.get_mode() == "ultra"
+
+    def test_mode_override_invalid_falls_through(self, monkeypatch, ponytail_config, runtime_flag):
+        monkeypatch.delenv("PONYTAIL_DEFAULT_MODE", raising=False)
+        _write_config(ponytail_config, default_mode="lite")
+        reader = PonytailReader(ponytail_config, runtime_flag, mode_override="turbo")
+        assert reader.get_mode() == "lite"
+
+    def test_mode_override_off_is_valid(self, monkeypatch, tmp_path):
+        monkeypatch.delenv("PONYTAIL_DEFAULT_MODE", raising=False)
+        reader = PonytailReader(
+            tmp_path / "nope.json", tmp_path / "nope-flag", mode_override="off"
+        )
+        assert reader.get_mode() == "off"
 
 
 class TestOutputSavings:

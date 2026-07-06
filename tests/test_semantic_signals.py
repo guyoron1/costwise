@@ -301,3 +301,106 @@ class TestClassifierWithSemanticSignals:
         )
         result = classify(signals)
         assert result.tier == Tier.COMPLEX
+
+
+# ---------------------------------------------------------------------------
+# Context Inflation Fix (regression tests)
+# ---------------------------------------------------------------------------
+
+class TestContextInflationFix:
+    """Multi-turn history must not inflate content-pattern signals."""
+
+    def _multi_turn_body(self, final_user_msg: str) -> dict:
+        """Realistic multi-turn Claude Code session with accumulated signals."""
+        return {
+            "messages": [
+                {"role": "user", "content": "fix the crash in src/auth.py and src/routes.py"},
+                {"role": "assistant", "content": (
+                    "I see the issue. Here's the traceback:\n"
+                    "```python\n"
+                    "def handle_login(request):\n"
+                    "    user = db.get(request.id)  # TypeError here\n"
+                    "```\n"
+                    "The TypeError occurs because request.id is None."
+                )},
+                {"role": "user", "content": "that didn't work, still broken. try again"},
+                {"role": "assistant", "content": (
+                    "Let me retry with a different approach.\n"
+                    "```python\n"
+                    "def handle_login(request):\n"
+                    "    if not request or not request.id:\n"
+                    "        raise ValueError('invalid request')\n"
+                    "    user = db.get(request.id)\n"
+                    "```\n"
+                    "This should fix the crash and the OOM issue."
+                )},
+                {"role": "user", "content": final_user_msg},
+            ],
+            "tools": [{"name": "read_file"}, {"name": "write_file"}],
+        }
+
+    def test_simple_followup_not_inflated(self):
+        body = self._multi_turn_body("what is the license?")
+        signals = extract_signals(body)
+
+        assert signals.has_error_context is False
+        assert signals.has_retry_context is False
+        assert signals.has_code is False
+        assert signals.error_severity == 0.0
+        assert signals.multi_file_scope is False
+
+    def test_simple_followup_classifies_simple(self):
+        body = self._multi_turn_body("what is the license?")
+        signals = extract_signals(body)
+        result = classify(signals)
+
+        assert result.tier == Tier.SIMPLE, (
+            f"Expected SIMPLE but got {result.tier.value} "
+            f"(score={result.score:.2f}, breakdown={result.breakdown})"
+        )
+
+    def test_structural_signals_still_reflect_conversation(self):
+        body = self._multi_turn_body("what is the license?")
+        signals = extract_signals(body)
+
+        assert signals.conversation_depth == 5
+        assert signals.token_count > 50
+        assert signals.has_tools is True
+        assert signals.tool_count == 2
+
+    def test_current_message_with_errors_still_detected(self):
+        body = self._multi_turn_body(
+            "I'm getting a TypeError: cannot read property 'name' of undefined"
+        )
+        signals = extract_signals(body)
+
+        assert signals.has_error_context is True
+        assert signals.error_severity == 0.6
+
+    def test_current_message_with_code_still_detected(self):
+        body = self._multi_turn_body(
+            "review this function:\n```python\ndef foo(): pass\n```"
+        )
+        signals = extract_signals(body)
+
+        assert signals.has_code is True
+        assert signals.code_block_count >= 1
+
+    def test_current_message_with_retry_still_detected(self):
+        body = self._multi_turn_body("that didn't work, try again please")
+        signals = extract_signals(body)
+
+        assert signals.has_retry_context is True
+
+    def test_current_message_with_files_still_detected(self):
+        body = self._multi_turn_body("now update main.py and config.py")
+        signals = extract_signals(body)
+
+        assert signals.multi_file_scope is True
+        assert signals.referenced_file_count == 2
+
+    def test_intent_still_uses_last_message(self):
+        body = self._multi_turn_body("what is the license?")
+        signals = extract_signals(body)
+
+        assert signals.intent == "explain"

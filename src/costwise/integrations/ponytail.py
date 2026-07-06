@@ -36,6 +36,12 @@ class PonytailConfig:
     output_savings_ratio: float
 
 
+def _read_env_mode() -> str | None:
+    """Read mode from PONYTAIL_DEFAULT_MODE env var (matches Ponytail's own resolution)."""
+    val = os.environ.get("PONYTAIL_DEFAULT_MODE", "").strip().lower()
+    return val if val in _VALID_MODES else None
+
+
 def _read_runtime_mode(flag_path: Path = _RUNTIME_FLAG_PATH) -> str | None:
     """Read live mode from the runtime flag file written by Ponytail hooks."""
     try:
@@ -63,9 +69,13 @@ class PonytailReader:
         self,
         config_path: str | Path = "",
         runtime_flag_path: str | Path = "",
+        *,
+        mode_override: str = "",
     ) -> None:
         self._config_path = Path(config_path) if config_path else _DEFAULT_CONFIG_PATH
         self._flag_path = Path(runtime_flag_path) if runtime_flag_path else _RUNTIME_FLAG_PATH
+        override = mode_override.strip().lower() if mode_override else ""
+        self._mode_override = override if override in _VALID_MODES else ""
 
     def get_config(self) -> PonytailConfig:
         mode = self._read_mode()
@@ -83,8 +93,11 @@ class PonytailReader:
 
     def _read_mode(self) -> str | None:
         return (
-            _read_runtime_mode(self._flag_path)
+            self._mode_override
+            or _read_env_mode()
+            or _read_runtime_mode(self._flag_path)
             or _read_config_mode(self._config_path)
+            or None
         )
 
     @staticmethod
@@ -97,5 +110,5 @@ class PonytailReader:
         return int(estimated_output_tokens * (1.0 - savings))
 
 
-def get_ponytail_mode(config_path: str | Path = "") -> str | None:
-    return PonytailReader(config_path).get_mode()
+def get_ponytail_mode(config_path: str | Path = "", *, mode_override: str = "") -> str | None:
+    return PonytailReader(config_path, mode_override=mode_override).get_mode()

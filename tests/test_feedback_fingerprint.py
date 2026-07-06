@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from costwise.feedback.fingerprint import _extract_user_text, _normalize, fingerprint, similarity
+from costwise.feedback.fingerprint import extract_user_text, fingerprint, normalize, similarity
 
 
 def _msgs(text: str, role: str = "user") -> list[dict]:
@@ -11,26 +11,26 @@ def _msgs(text: str, role: str = "user") -> list[dict]:
 
 class TestNormalize:
     def test_lowercase(self) -> None:
-        assert _normalize("Fix The Bug") == "fix the bug"
+        assert normalize("Fix The Bug") == "fix the bug"
 
     def test_collapse_whitespace(self) -> None:
-        assert _normalize("fix   the\n\tbug") == "fix the bug"
+        assert normalize("fix   the\n\tbug") == "fix the bug"
 
     def test_strip_punctuation(self) -> None:
-        assert _normalize("fix the bug!") == "fix the bug"
+        assert normalize("fix the bug!") == "fix the bug"
 
     def test_empty(self) -> None:
-        assert _normalize("") == ""
+        assert normalize("") == ""
 
 
 class TestExtractUserText:
     def test_string_content(self) -> None:
         msgs = [{"role": "user", "content": "hello"}]
-        assert _extract_user_text(msgs) == "hello"
+        assert extract_user_text(msgs) == "hello"
 
     def test_block_content(self) -> None:
         msgs = [{"role": "user", "content": [{"type": "text", "text": "hello world"}]}]
-        assert _extract_user_text(msgs) == "hello world"
+        assert extract_user_text(msgs) == "hello world"
 
     def test_last_user_message(self) -> None:
         msgs = [
@@ -38,14 +38,14 @@ class TestExtractUserText:
             {"role": "assistant", "content": "response"},
             {"role": "user", "content": "second"},
         ]
-        assert _extract_user_text(msgs) == "second"
+        assert extract_user_text(msgs) == "second"
 
     def test_no_user_messages(self) -> None:
         msgs = [{"role": "assistant", "content": "hello"}]
-        assert _extract_user_text(msgs) == ""
+        assert extract_user_text(msgs) == ""
 
     def test_empty_messages(self) -> None:
-        assert _extract_user_text([]) == ""
+        assert extract_user_text([]) == ""
 
 
 class TestFingerprint:

@@ -8,6 +8,10 @@ port = 8788
 [costwise.routing]
 enabled = true
 enabled_providers = ["anthropic"]  # start with Anthropic-only via Vertex
+# Claude Code baseline: tools+code+error context push scores to ~0.80,
+# so raise thresholds to avoid classifying everything as COMPLEX
+simple_threshold = 0.35
+complex_threshold = 0.85
 
 [costwise.graph]
 enabled = false  # enable once Graphify graph is available

@@ -34,6 +34,8 @@ class RoutingRecord:
     messages_pruned: int | None = None
     content_hash: str | None = None
     ponytail_mode: str | None = None
+    request_tier: str | None = None
+    normalized_content: str | None = None
 
 
 def _schema_sql() -> str:
@@ -61,6 +63,10 @@ class TrackingStore:
         for sql in [
             "ALTER TABLE routing_decisions ADD COLUMN content_hash TEXT",
             "ALTER TABLE routing_decisions ADD COLUMN ponytail_mode TEXT",
+            "ALTER TABLE routing_decisions ADD COLUMN request_tier TEXT",
+            "ALTER TABLE routing_decisions ADD COLUMN normalized_content TEXT",
+            "ALTER TABLE signal_snapshots ADD COLUMN intent_score REAL",
+            "ALTER TABLE signal_snapshots ADD COLUMN code_tools_compound INTEGER",
         ]:
             try:
                 self._conn.execute(sql)
@@ -88,8 +94,9 @@ class TrackingStore:
                     prompt_tokens, completion_tokens, total_tokens,
                     cost_usd, saved_usd, latency_ms,
                     classification, provider, endpoint, status_code, error,
-                    tokens_pruned, messages_pruned, content_hash, ponytail_mode)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    tokens_pruned, messages_pruned, content_hash, ponytail_mode,
+                    request_tier, normalized_content)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     record.session_id, record.request_model, record.routed_model,
                     record.tier, record.prompt_tokens, record.completion_tokens,
@@ -97,7 +104,7 @@ class TrackingStore:
                     record.latency_ms, record.classification, record.provider,
                     record.endpoint, record.status_code, record.error,
                     record.tokens_pruned, record.messages_pruned, record.content_hash,
-                    record.ponytail_mode,
+                    record.ponytail_mode, record.request_tier, record.normalized_content,
                 ),
             )
             conn.commit()
@@ -438,7 +445,8 @@ class TrackingStore:
             conn = self._get_conn()
             rows = conn.execute(
                 """SELECT id, timestamp, request_model, routed_model, tier,
-                          content_hash, prompt_tokens, status_code
+                          content_hash, prompt_tokens, status_code,
+                          request_tier, normalized_content
                    FROM routing_decisions
                    WHERE session_id = ?
                      AND content_hash IS NOT NULL
@@ -522,6 +530,8 @@ class TrackingStore:
             downgrades = conn.execute(
                 """SELECT COUNT(*) as count FROM routing_decisions
                    WHERE routed_model IS NOT NULL
+                     AND request_tier IS NOT NULL
+                     AND request_tier != tier
                      AND timestamp >= strftime('%Y-%m-%dT%H:%M:%fZ',
                          datetime('now', ? || ' minutes'))""",
                 (str(-window_minutes),),
@@ -581,6 +591,8 @@ class TrackingStore:
             downgrade_row = conn.execute(
                 """SELECT COUNT(*) as count FROM routing_decisions
                    WHERE routed_model IS NOT NULL
+                     AND request_tier IS NOT NULL
+                     AND request_tier != tier
                      AND timestamp >= strftime('%Y-%m-%dT%H:%M:%fZ',
                          datetime('now', '-1 hour'))""",
             ).fetchone()
@@ -609,18 +621,26 @@ class TrackingStore:
 
         return await asyncio.to_thread(_query)
 
+    _INTENT_SCORE: dict[str, float] = {
+        "chat": 0.0, "explain": 0.2, "review": 0.3, "debug": 0.5,
+        "test": 0.5, "fix": 0.6, "refactor": 0.7, "generate": 0.8,
+        "unknown": 0.5,
+    }
+
     async def record_signal_snapshot(self, request_id: int, signals: SignalBundle) -> None:
         """Store signal values alongside a routing decision for later analysis."""
         def _insert() -> None:
             conn = self._get_conn()
+            intent_score = self._INTENT_SCORE.get(signals.intent, 0.5)
+            code_tools_compound = int(signals.has_tools and signals.has_code)
             conn.execute(
                 """INSERT INTO signal_snapshots
                    (request_id, token_count, has_tools, tool_count, has_code,
                     code_block_count, conversation_depth, has_error_context,
                     error_severity, has_retry_context, image_count, intent,
                     multi_file_scope, referenced_file_count, graph_complexity,
-                    ponytail_mode)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    ponytail_mode, intent_score, code_tools_compound)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                 (
                     request_id, signals.token_count, int(signals.has_tools),
                     signals.tool_count, int(signals.has_code), signals.code_block_count,
@@ -629,6 +649,7 @@ class TrackingStore:
                     signals.image_count, signals.intent,
                     int(signals.multi_file_scope), signals.referenced_file_count,
                     signals.graph_complexity, signals.ponytail_mode,
+                    intent_score, code_tools_compound,
                 ),
             )
             conn.commit()
@@ -647,6 +668,7 @@ class TrackingStore:
                 "code_block_count", "conversation_depth", "has_error_context",
                 "error_severity", "has_retry_context", "image_count",
                 "multi_file_scope", "referenced_file_count", "graph_complexity",
+                "intent_score", "code_tools_compound",
             ]
             correlations: dict[str, float] = {}
             for col in signal_cols:
@@ -668,6 +690,53 @@ class TrackingStore:
                 correlations[col] = mean_retry - mean_no_retry
             return correlations
         return await asyncio.to_thread(_query)
+
+    async def purge_old_records(self, retention_days: int) -> dict[str, int]:
+        """Delete records older than retention_days from all tables (FK-safe order)."""
+        import logging
+        _logger = logging.getLogger("costwise.tracking")
+
+        def _purge() -> dict[str, int]:
+            conn = self._get_conn()
+            cutoff = f"-{retention_days} days"
+            tables = [
+                "signal_snapshots",
+                "retry_events",
+                "threshold_adjustments",
+                "provider_health",
+                "budget_alerts",
+                "routing_decisions",
+            ]
+            counts: dict[str, int] = {}
+            for table in tables:
+                if table == "signal_snapshots":
+                    cursor = conn.execute(
+                        """DELETE FROM signal_snapshots
+                           WHERE request_id IN (
+                               SELECT id FROM routing_decisions
+                               WHERE timestamp < strftime('%Y-%m-%dT%H:%M:%fZ',
+                                     datetime('now', ?))
+                           )""",
+                        (cutoff,),
+                    )
+                else:
+                    cursor = conn.execute(
+                        f"""DELETE FROM {table}
+                            WHERE timestamp < strftime('%Y-%m-%dT%H:%M:%fZ',
+                                  datetime('now', ?))""",
+                        (cutoff,),
+                    )
+                counts[table] = cursor.rowcount
+            conn.commit()
+            total = sum(counts.values())
+            if total > 0:
+                _logger.info(
+                    "Purged %d records (retention=%dd): %s",
+                    total, retention_days, counts,
+                )
+            return counts
+
+        return await asyncio.to_thread(_purge)
 
     def close(self) -> None:
         if self._conn:
