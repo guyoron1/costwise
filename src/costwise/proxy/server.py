@@ -52,6 +52,7 @@ from costwise.proxy.vertex import (
     remap_model,
     vertex_base_url,
 )
+from costwise.proxy.vertex import extract_system_messages
 from costwise.proxy.vertex import is_available as vertex_available
 from costwise.tracking.store import RoutingRecord, TrackingStore
 
@@ -260,6 +261,7 @@ def create_app(config: CostwiseConfig, store: TrackingStore) -> FastAPI:
                 vbody["anthropic_version"] = "vertex-2023-10-16"
                 for key in _VERTEX_STRIP_FIELDS:
                     vbody.pop(key, None)
+                extract_system_messages(vbody)
                 upstream_resp = await client.request(
                     method=request.method, url=send_url,
                     headers=vheaders, content=json.dumps(vbody).encode(),
@@ -406,6 +408,7 @@ def create_app(config: CostwiseConfig, store: TrackingStore) -> FastAPI:
             vbody["anthropic_version"] = "vertex-2023-10-16"
             for key in _VERTEX_STRIP_FIELDS:
                 vbody.pop(key, None)
+            extract_system_messages(vbody)
             send_bytes = json.dumps(vbody).encode()
 
         if is_streaming:
@@ -463,6 +466,7 @@ def create_app(config: CostwiseConfig, store: TrackingStore) -> FastAPI:
                     fb_body["anthropic_version"] = "vertex-2023-10-16"
                     for key in _VERTEX_STRIP_FIELDS:
                         fb_body.pop(key, None)
+                    extract_system_messages(fb_body)
 
                 fb_bytes = json.dumps(fb_body).encode()
                 upstream_resp = await fb_client.request(

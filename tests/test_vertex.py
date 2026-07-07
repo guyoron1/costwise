@@ -8,6 +8,7 @@ from unittest.mock import MagicMock, patch
 from costwise.core.models import RoutingDecision, Tier
 from costwise.proxy.vertex import (
     build_vertex_url,
+    extract_system_messages,
     normalize_model_name,
     prepare_vertex_headers,
     remap_model,
@@ -258,3 +259,81 @@ class TestThinkingParameterDowngrade:
         }
         result = self._forward(decision, body)
         assert result["thinking"] == {"type": "disabled"}
+
+
+class TestExtractSystemMessages:
+    def test_no_system_messages(self):
+        body = {"messages": [{"role": "user", "content": "hi"}]}
+        result = extract_system_messages(body)
+        assert result["messages"] == [{"role": "user", "content": "hi"}]
+        assert "system" not in result
+
+    def test_no_messages_key(self):
+        body = {"system": "be helpful"}
+        result = extract_system_messages(body)
+        assert result == {"system": "be helpful"}
+
+    def test_string_content(self):
+        body = {
+            "messages": [
+                {"role": "system", "content": "You are a code agent."},
+                {"role": "user", "content": "fix the bug"},
+            ],
+        }
+        result = extract_system_messages(body)
+        assert result["system"] == "You are a code agent."
+        assert len(result["messages"]) == 1
+        assert result["messages"][0]["role"] == "user"
+
+    def test_list_content(self):
+        body = {
+            "messages": [
+                {"role": "system", "content": [
+                    {"type": "text", "text": "You are helpful."},
+                    {"type": "text", "text": "Be concise."},
+                ]},
+                {"role": "user", "content": "hello"},
+            ],
+        }
+        result = extract_system_messages(body)
+        assert result["system"] == "You are helpful.\n\nBe concise."
+        assert len(result["messages"]) == 1
+
+    def test_merge_with_existing_string_system(self):
+        body = {
+            "system": "Existing system prompt.",
+            "messages": [
+                {"role": "system", "content": "Additional instructions."},
+                {"role": "user", "content": "hi"},
+            ],
+        }
+        result = extract_system_messages(body)
+        assert "Existing system prompt." in result["system"]
+        assert "Additional instructions." in result["system"]
+        assert len(result["messages"]) == 1
+
+    def test_merge_with_existing_list_system(self):
+        body = {
+            "system": [{"type": "text", "text": "Existing."}],
+            "messages": [
+                {"role": "system", "content": "Extra."},
+                {"role": "user", "content": "hi"},
+            ],
+        }
+        result = extract_system_messages(body)
+        assert isinstance(result["system"], list)
+        assert len(result["system"]) == 2
+        assert result["system"][1]["text"] == "Extra."
+
+    def test_multiple_system_messages(self):
+        body = {
+            "messages": [
+                {"role": "system", "content": "First."},
+                {"role": "user", "content": "question"},
+                {"role": "system", "content": "Second."},
+            ],
+        }
+        result = extract_system_messages(body)
+        assert result["system"] == "First.\n\nSecond."
+        assert len(result["messages"]) == 1
+        assert result["messages"][0]["role"] == "user"

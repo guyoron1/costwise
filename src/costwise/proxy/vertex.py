@@ -64,6 +64,53 @@ def vertex_base_url(region: str) -> str:
     return f"https://{region}-aiplatform.googleapis.com"
 
 
+def extract_system_messages(body: dict) -> dict:
+    """Move system-role messages from the messages array to the top-level system param.
+
+    Some clients (e.g. fullsend code agent) send system content as
+    {"role": "system", "content": "..."} inside the messages array.
+    The Anthropic API tolerates this, but Vertex AI's rawPredict rejects it
+    with a 400. This extracts those messages and merges them into the
+    top-level ``system`` parameter that Vertex expects.
+    """
+    messages = body.get("messages")
+    if not messages:
+        return body
+
+    system_msgs = [m for m in messages if m.get("role") == "system"]
+    if not system_msgs:
+        return body
+
+    body["messages"] = [m for m in messages if m.get("role") != "system"]
+
+    extracted_parts: list[str] = []
+    for m in system_msgs:
+        content = m.get("content", "")
+        if isinstance(content, list):
+            extracted_parts.extend(
+                block.get("text", "") for block in content
+                if isinstance(block, dict) and block.get("type") == "text"
+            )
+        elif isinstance(content, str):
+            extracted_parts.append(content)
+
+    if not extracted_parts:
+        return body
+
+    new_system = "\n\n".join(extracted_parts)
+    existing = body.get("system")
+    if existing:
+        if isinstance(existing, str):
+            body["system"] = existing + "\n\n" + new_system
+        elif isinstance(existing, list):
+            existing.append({"type": "text", "text": new_system})
+    else:
+        body["system"] = new_system
+
+    logger.info("Extracted %d system message(s) from messages array", len(system_msgs))
+    return body
+
+
 def prepare_vertex_headers(token: str) -> dict[str, str]:
     return {
         "Authorization": f"Bearer {token}",
