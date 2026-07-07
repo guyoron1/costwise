@@ -10,6 +10,7 @@ from costwise.proxy.vertex import (
     build_vertex_url,
     normalize_model_name,
     prepare_vertex_headers,
+    remap_model,
     vertex_base_url,
 )
 
@@ -67,6 +68,25 @@ class TestNormalizeModelName:
     def test_url_uses_normalized_name(self):
         url = build_vertex_url("global", "proj", "claude-haiku-4-5-20251001", streaming=True)
         assert "claude-haiku-4-5@20251001:streamRawPredict" in url
+
+
+class TestRemapModel:
+    def test_remap_hit(self):
+        model_map = {"claude-opus-4-8": "claude-opus-4-6"}
+        assert remap_model("claude-opus-4-8", model_map) == "claude-opus-4-6"
+
+    def test_remap_miss_passthrough(self):
+        model_map = {"claude-opus-4-8": "claude-opus-4-6"}
+        assert remap_model("claude-sonnet-4-6", model_map) == "claude-sonnet-4-6"
+
+    def test_remap_empty_map(self):
+        assert remap_model("claude-opus-4-8", {}) == "claude-opus-4-8"
+
+    def test_remap_applied_in_url(self):
+        model_map = {"claude-opus-4-8": "claude-opus-4-6"}
+        remapped = remap_model("claude-opus-4-8", model_map)
+        url = build_vertex_url("us-east5", "proj", remapped, streaming=True)
+        assert "claude-opus-4-6:streamRawPredict" in url
 
 
 class TestPrepareVertexHeaders:

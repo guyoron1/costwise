@@ -35,6 +35,15 @@ def is_available() -> bool:
     return _GOOGLE_AUTH_AVAILABLE
 
 
+def remap_model(model: str, model_map: dict[str, str]) -> str:
+    """Apply configured model remapping (e.g. opus-4-8 → opus-4-6 when unavailable on GCP)."""
+    mapped = model_map.get(model)
+    if mapped:
+        logger.info("Model remap: %s → %s", model, mapped)
+        return mapped
+    return model
+
+
 def build_vertex_url(
     region: str,
     project_id: str,

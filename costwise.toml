@@ -5,6 +5,9 @@
 host = "127.0.0.1"
 port = 8788
 
+[costwise.proxy.vertex]
+model_map = { "claude-opus-4-8" = "claude-opus-4-6", "claude-opus-4-7" = "claude-opus-4-6" }
+
 [costwise.routing]
 enabled = true
 enabled_providers = ["anthropic"]  # start with Anthropic-only via Vertex

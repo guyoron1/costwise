@@ -49,6 +49,7 @@ from costwise.proxy.vertex import (
     VertexAuthProvider,
     build_vertex_url,
     prepare_vertex_headers,
+    remap_model,
     vertex_base_url,
 )
 from costwise.proxy.vertex import is_available as vertex_available
@@ -218,6 +219,7 @@ def create_app(config: CostwiseConfig, store: TrackingStore) -> FastAPI:
     ) -> tuple[httpx.AsyncClient, str, dict[str, str]]:
         """Override client, URL, and headers for Vertex AI."""
         vcfg = config.proxy.vertex
+        model_name = remap_model(model_name, vcfg.model_map)
         url = build_vertex_url(vcfg.region, vcfg.project_id, model_name, streaming)
         hdrs = prepare_vertex_headers(vertex_auth.get_token())  # type: ignore[union-attr]
         client = _get_client(vertex_base_url(vcfg.region))
@@ -251,7 +253,7 @@ def create_app(config: CostwiseConfig, store: TrackingStore) -> FastAPI:
         # Non-messages endpoints (count_tokens, etc.) — pass through without routing
         if not is_messages_endpoint and body_bytes:
             if vertex_auth:
-                model_name = request_body.get("model", "claude-opus-4-6")
+                model_name = request_body.get("model", "claude-sonnet-4-6")
                 client, send_url, vheaders = _apply_vertex(model_name, False)
                 vbody = dict(request_body)
                 vbody.pop("model", None)

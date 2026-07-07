@@ -27,6 +27,7 @@ class VertexConfig(BaseModel):
     enabled: bool = False
     project_id: str = ""
     region: str = "us-east5"
+    model_map: dict[str, str] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _from_env_and_auto_enable(self) -> VertexConfig:
