@@ -6,7 +6,12 @@ import os
 from unittest.mock import MagicMock, patch
 
 from costwise.core.models import RoutingDecision, Tier
-from costwise.proxy.vertex import build_vertex_url, prepare_vertex_headers, vertex_base_url
+from costwise.proxy.vertex import (
+    build_vertex_url,
+    normalize_model_name,
+    prepare_vertex_headers,
+    vertex_base_url,
+)
 
 
 class TestBuildVertexUrl:
@@ -41,6 +46,27 @@ class TestVertexBaseUrl:
 
     def test_global_no_prefix(self):
         assert vertex_base_url("global") == "https://aiplatform.googleapis.com"
+
+
+class TestNormalizeModelName:
+    def test_haiku_date_suffix(self):
+        assert normalize_model_name("claude-haiku-4-5-20251001") == "claude-haiku-4-5@20251001"
+
+    def test_sonnet_date_suffix(self):
+        assert normalize_model_name("claude-sonnet-4-5-20250929") == "claude-sonnet-4-5@20250929"
+
+    def test_opus_no_date(self):
+        assert normalize_model_name("claude-opus-4-8") == "claude-opus-4-8"
+
+    def test_sonnet_no_date(self):
+        assert normalize_model_name("claude-sonnet-4-6") == "claude-sonnet-4-6"
+
+    def test_old_format_haiku(self):
+        assert normalize_model_name("claude-3-5-haiku-20241022") == "claude-3-5-haiku@20241022"
+
+    def test_url_uses_normalized_name(self):
+        url = build_vertex_url("global", "proj", "claude-haiku-4-5-20251001", streaming=True)
+        assert "claude-haiku-4-5@20251001:streamRawPredict" in url
 
 
 class TestPrepareVertexHeaders:

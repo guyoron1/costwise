@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import threading
 
 logger = logging.getLogger(__name__)
@@ -18,12 +19,16 @@ except ImportError:
 
 _VERTEX_SCOPES = ["https://www.googleapis.com/auth/cloud-platform"]
 
-_VERTEX_MODEL_MAP: dict[str, str] = {}
+_DATE_SUFFIX_RE = re.compile(r"-(\d{8})$")
 
 
 def normalize_model_name(model: str) -> str:
-    """Map Anthropic model names to Vertex AI model names if needed."""
-    return _VERTEX_MODEL_MAP.get(model, model)
+    """Map Anthropic API model names to Vertex AI model names.
+
+    Vertex uses '@' for date-suffixed models (e.g. claude-haiku-4-5@20251001)
+    while the Anthropic API uses '-' (claude-haiku-4-5-20251001).
+    """
+    return _DATE_SUFFIX_RE.sub(r"@\1", model)
 
 
 def is_available() -> bool:
