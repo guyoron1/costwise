@@ -13,7 +13,7 @@ class TestBuildVertexUrl:
     def test_non_streaming(self):
         url = build_vertex_url("us-east5", "my-project", "claude-sonnet-4-6", streaming=False)
         assert url == (
-            "/v1beta1/projects/my-project/locations/us-east5"
+            "/v1/projects/my-project/locations/us-east5"
             "/publishers/anthropic/models/claude-sonnet-4-6:rawPredict"
         )
 
@@ -38,6 +38,9 @@ class TestVertexBaseUrl:
 
     def test_europe_west4(self):
         assert vertex_base_url("europe-west4") == "https://europe-west4-aiplatform.googleapis.com"
+
+    def test_global_no_prefix(self):
+        assert vertex_base_url("global") == "https://aiplatform.googleapis.com"
 
 
 class TestPrepareVertexHeaders:

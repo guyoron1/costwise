@@ -18,14 +18,11 @@ except ImportError:
 
 _VERTEX_SCOPES = ["https://www.googleapis.com/auth/cloud-platform"]
 
-_VERTEX_MODEL_MAP: dict[str, str] = {
-    "claude-haiku-4-5-20251001": "claude-haiku-4-5",
-    "claude-sonnet-4-5-20250514": "claude-sonnet-4-5",
-}
+_VERTEX_MODEL_MAP: dict[str, str] = {}
 
 
 def normalize_model_name(model: str) -> str:
-    """Strip dated suffixes that Vertex AI doesn't recognize."""
+    """Map Anthropic model names to Vertex AI model names if needed."""
     return _VERTEX_MODEL_MAP.get(model, model)
 
 
@@ -42,12 +39,14 @@ def build_vertex_url(
     model = normalize_model_name(model)
     suffix = "streamRawPredict" if streaming else "rawPredict"
     return (
-        f"/v1beta1/projects/{project_id}/locations/{region}"
+        f"/v1/projects/{project_id}/locations/{region}"
         f"/publishers/anthropic/models/{model}:{suffix}"
     )
 
 
 def vertex_base_url(region: str) -> str:
+    if region == "global":
+        return "https://aiplatform.googleapis.com"
     return f"https://{region}-aiplatform.googleapis.com"
 
 
