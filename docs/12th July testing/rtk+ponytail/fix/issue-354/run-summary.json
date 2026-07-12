@@ -1,0 +1,33 @@
+{
+  "v": 1,
+  "trace_id": "98c0df10b46747599174e1c9baf95d7f",
+  "traceparent": "00-98c0df10b46747599174e1c9baf95d7f-7f0a8764a1c72768-01",
+  "agent": "fix",
+  "model": "claude-opus-4-6",
+  "fullsend.work_item_id": "unknown",
+  "exit_code": 0,
+  "started_at": "2026-07-12T13:42:36.282190014Z",
+  "ended_at": "2026-07-12T13:58:51.902673963Z",
+  "duration_ms": 975620,
+  "steps": [
+    {
+      "name": "sandbox_create",
+      "duration_ms": 54556,
+      "status": "ok"
+    },
+    {
+      "name": "agent",
+      "duration_ms": 800726,
+      "status": "ok"
+    }
+  ],
+  "metrics": {
+    "input_tokens": 26,
+    "output_tokens": 26207,
+    "cache_creation_input_tokens": 118435,
+    "cache_read_input_tokens": 1049520,
+    "total_cost_usd": 3.13,
+    "num_turns": 22,
+    "tool_calls": 55
+  }
+}

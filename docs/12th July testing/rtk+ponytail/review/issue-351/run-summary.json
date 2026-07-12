@@ -1,0 +1,33 @@
+{
+  "v": 1,
+  "trace_id": "072a11a722f8480680e4d92efeff98fc",
+  "traceparent": "00-072a11a722f8480680e4d92efeff98fc-12f84b40448fde8d-01",
+  "agent": "review",
+  "model": "claude-opus-4-6",
+  "fullsend.work_item_id": "https://github.com/guyoron1/fullsend/pull/430",
+  "exit_code": 0,
+  "started_at": "2026-07-12T13:08:18.47384989Z",
+  "ended_at": "2026-07-12T13:15:33.674320904Z",
+  "duration_ms": 435200,
+  "steps": [
+    {
+      "name": "sandbox_create",
+      "duration_ms": 55953,
+      "status": "ok"
+    },
+    {
+      "name": "agent",
+      "duration_ms": 326281,
+      "status": "ok"
+    }
+  ],
+  "metrics": {
+    "input_tokens": 396,
+    "output_tokens": 13698,
+    "cache_creation_input_tokens": 68664,
+    "cache_read_input_tokens": 438551,
+    "total_cost_usd": 1.67,
+    "num_turns": 34,
+    "tool_calls": 79
+  }
+}
