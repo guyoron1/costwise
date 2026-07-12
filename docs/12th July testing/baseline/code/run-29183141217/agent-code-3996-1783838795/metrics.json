@@ -1,0 +1,13 @@
+{
+  "num_turns": 13,
+  "total_cost_usd": 2.6699749499999994,
+  "token_usage": {
+    "input": 15,
+    "output": 4342,
+    "cache_creation": 20477,
+    "cache_read": 434098
+  },
+  "iterations": 1,
+  "tool_calls": 89,
+  "model": "claude-opus-4-6"
+}
