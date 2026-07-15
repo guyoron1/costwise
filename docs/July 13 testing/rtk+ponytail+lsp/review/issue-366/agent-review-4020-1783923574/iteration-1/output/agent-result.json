@@ -1,0 +1,17 @@
+{
+  "action": "approve",
+  "pr_number": 418,
+  "repo": "guyoron1/fullsend",
+  "head_sha": "bc05aa00402191eb61cc27eec2318e3b7e9e78ce",
+  "body": "<!-- **Head SHA:** bc05aa00402191eb61cc27eec2318e3b7e9e78ce -->\n\n## Review — PR #418\n\n**Verdict:** approve\n\n### Summary\n\nDocs-only PR adding a 4-line \"API pattern replication\" section to AGENTS.md, traceable to issue #366. The guidance instructs code agents to replicate error handling, retry logic, and response validation from existing sibling methods when implementing new methods that use the same API endpoint.\n\n**Technical accuracy:** All claims verified against source — `commitFilesTo` (line 647), truncation handling (lines 697–702), `retryOnTransient` (line 561), and `ErrNotFound` 404 mapping (line 84) exist and behave as described. The Git Trees API pattern (refs → commit → tree) is accurately characterized.\n\n**Editorial note:** The PR correctly omitted `retryOnRepoRace` from the examples, which issue #366 included — this function does not exist in the codebase.\n\n**Security:** No injection patterns, secrets, Unicode steganography, or bidirectional text overrides detected in the diff or PR body.\n\n### Findings\n\n| # | Severity | Category | File | Description |\n|---|----------|----------|------|-------------|\n| 1 | low | style | AGENTS.md | **Heading level:** The new section uses `## API pattern replication`, creating a top-level peer to \"Forge abstraction\" and \"Architecture Decision Records.\" The document's convention for implementation-specific guidance within a domain section is bold-label paragraphs (e.g., `**Mint function:**`, `**When reviewing PRs:**`). Issue #366 itself proposed `**API pattern replication:**` (bold label). Consider reformatting as a bold-label paragraph within \"Forge abstraction\" to match the document's organizational pattern. |",
+  "findings": [
+    {
+      "severity": "low",
+      "category": "style",
+      "file": "AGENTS.md",
+      "line": 65,
+      "description": "Heading level: the new section uses ## (top-level heading) for a single paragraph of forge-specific implementation guidance. The document convention for this kind of guidance is bold-label paragraphs within an existing section (e.g., **Mint function:**, **When reviewing PRs:**). Issue #366 proposed bold-label format. Consider reformatting as a bold-label paragraph within the Forge abstraction section to match the organizational pattern.",
+      "actionable": true
+    }
+  ]
+}

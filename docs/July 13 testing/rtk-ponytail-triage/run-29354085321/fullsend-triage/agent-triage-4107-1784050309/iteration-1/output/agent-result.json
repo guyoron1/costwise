@@ -1,0 +1,36 @@
+{
+  "action": "sufficient",
+  "reasoning": "Well-specified feature request with clear problem (retro agent wastes inference tokens when GH_TOKEN is invalid in sandbox), an existing pattern to follow (review agent's pre-fetch-prior-review.sh), a detailed proposed implementation (7 steps), and validation criteria. The upstream mirror (fullsend-ai/fullsend#3472) is triaged with priority/high. No open PRs address this. Sibling issue #511 (GH_TOKEN validation) is complementary, not blocking. No open user-facing questions remain.",
+  "clarity_scores": {
+    "symptom": 1.0,
+    "cause": 1.0,
+    "reproduction": 0.9,
+    "impact": 0.9,
+    "overall": 0.965
+  },
+  "triage_summary": {
+    "title": "Prefetch PR context in pre-retro.sh to make retro agent resilient to in-sandbox token failures",
+    "severity": "high",
+    "category": "feature",
+    "problem": "The retro agent depends entirely on live API calls from inside the sandbox. When GH_TOKEN is invalid in the sandbox, the agent wastes inference tokens exploring dead ends with no data to analyze. The review agent avoids this via pre-fetch-prior-review.sh, but the retro agent has no equivalent prefetch mechanism.",
+    "root_cause_hypothesis": "pre-retro.sh only validates ORIGINATING_URL format and performs no data prefetching. Unlike the review agent's pre-fetch-prior-review.sh which runs on the host with valid tokens and network access, the retro agent has no host-side data gathering step.",
+    "reproduction_steps": [
+      "Trigger the retro agent for a PR (e.g., via fullsend retro dispatch)",
+      "Ensure GH_TOKEN inside the sandbox is invalid (or observe a run where this occurred naturally)",
+      "Observe the agent failing all gh CLI calls and spending tokens on dead-end exploration"
+    ],
+    "environment": "Agent sandbox environment with depth-1 shallow clone, restricted network (curl blocked by retro policy), GH_TOKEN passed from host",
+    "impact": "When GH_TOKEN is invalid in-sandbox, the retro agent produces no useful output while consuming full inference cost (model tokens, sandbox creation/teardown). Also affects efficiency in the happy path — live API calls during inference cost tokens that prefetching would eliminate.",
+    "recommended_fix": "Add a data-prefetch section to internal/scaffold/fullsend-repo/scripts/pre-retro.sh following the review agent's pre-fetch-prior-review.sh pattern. Fetch PR metadata, comments, reviews, and workflow run summaries via gh CLI on the host. Write to pr-context.json, mount via host_files in retro.yaml, and update the retro agent/skill to read prefetched data first. Graceful degradation: if prefetch fails, warn but don't block — the agent can still attempt live API calls as fallback. Note: issue #528 indicates agent/skill content may have moved to fullsend-ai/agents — verify the correct location for step 7 (updating retro.md and retro-analysis skill).",
+    "proposed_test_case": "Test 1 — Prefetch succeeds: Run pre-retro.sh with valid GH_TOKEN and a real PR URL. Verify pr-context.json is created with expected fields (PR metadata, comments, reviews, workflow runs). Test 2 — Prefetch fails gracefully: Run pre-retro.sh with invalid GH_TOKEN. Verify the script emits a warning but exits 0 (does not block sandbox launch). Verify pr-context.json is either absent or contains an error marker. Test 3 — Agent uses prefetched data: In a sandbox with invalid GH_TOKEN but valid pr-context.json mounted, verify the retro agent reads the file and produces analysis without live API calls. Test 4 — Token reduction: Compare gh tool call count in agent runs with vs. without prefetched data; expect at least 50% reduction."
+  },
+  "comment": "## Triage Summary\n\n**Severity:** High · **Category:** Feature\n\n### Problem\n\nThe retro agent has no host-side data prefetching step. When `GH_TOKEN` is invalid inside the sandbox, the agent wastes inference tokens exploring dead ends with no data to analyze. The review agent solves this with `pre-fetch-prior-review.sh` — the retro agent needs the same pattern.\n\n### Root Cause\n\n`pre-retro.sh` only validates `ORIGINATING_URL` format. It performs no data gathering on the host where the token and network access are available. This is a clear architectural gap — the prefetch pattern exists for other agents but is missing here.\n\n### Recommended Fix\n\nAdd a data-prefetch section to `internal/scaffold/fullsend-repo/scripts/pre-retro.sh`:\n\n1. Fetch PR metadata, comments, reviews, and workflow run summaries via `gh` on the host\n2. Write to `pr-context.json`\n3. Mount into sandbox via `host_files` in `retro.yaml`\n4. Update retro agent/skill to read prefetched data before making live API calls\n5. If prefetch fails, warn but don't block (graceful degradation)\n\n**Note:** Per #528, agent/skill content may have moved to `fullsend-ai/agents` — verify correct location for updating the retro agent definition and skill.\n\n### Relationship to #511\n\nSibling issue #511 (GH_TOKEN validation / fail-fast) is complementary, not a prerequisite. #511 prevents wasted runs when the token is invalid; this issue makes the agent resilient even when the in-sandbox token fails. Both can proceed independently.\n\n### Proposed Test\n\n```bash\n# Test 1: Prefetch succeeds with valid token\nexport GH_TOKEN=\"valid-token\"\nexport ORIGINATING_URL=\"https://github.com/org/repo/pull/123\"\n./pre-retro.sh\n# Assert: pr-context.json exists with PR metadata, comments, reviews\n\n# Test 2: Prefetch fails gracefully with invalid token\nexport GH_TOKEN=\"invalid-token\"\n./pre-retro.sh\n# Assert: exit 0 with warning, pr-context.json absent or error marker\n\n# Test 3: Agent uses prefetched data in sandbox\n# Mount valid pr-context.json, set invalid GH_TOKEN\n# Assert: retro agent produces analysis from prefetched data\n\n# Test 4: Reduced API calls\n# Compare gh tool call count with/without prefetch\n# Assert: >= 50% reduction in live API calls\n```",
+  "label_actions": {
+    "reason": "Feature request matching the 'feature' and 'priority/high' labels — aligns with upstream labeling on fullsend-ai/fullsend#3472. Marking ready-to-code since the issue has a clear implementation plan, existing pattern to follow, and no open questions.",
+    "actions": [
+      { "action": "add", "label": "feature" },
+      { "action": "add", "label": "priority/high" },
+      { "action": "add", "label": "ready-to-code" }
+    ]
+  }
+}

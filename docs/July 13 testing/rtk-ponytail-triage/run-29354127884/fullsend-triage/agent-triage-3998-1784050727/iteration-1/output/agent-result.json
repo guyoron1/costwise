@@ -1,0 +1,11 @@
+{
+  "action": "prerequisites",
+  "reasoning": "PR #541 is already open and explicitly closes #524. It addresses all three documented bugs: the orphaned elif, the duplicate permissions block, and the removal of the now-unused issue_source input. Per the existing-PR gate hard constraint, this must be treated as a prerequisite rather than emitting sufficient.",
+  "prerequisites": {
+    "existing": [
+      { "url": "https://github.com/guyoron1/fullsend/pull/541" }
+    ],
+    "create": []
+  },
+  "comment": "PR #541 is already open and addresses all the bugs documented here:\n\n1. **Orphaned `elif`** → converted to a direct `gh` CLI call\n2. **Duplicate `permissions:` block** → `issues: write` added to the single permissions block\n3. **Unused `issue_source` input** → removed along with the `ISSUE_SOURCE` env var\n\nThis issue is blocked on that PR being reviewed and merged. No additional implementation work is needed — the fix is already in flight."
+}

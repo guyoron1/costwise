@@ -1,0 +1,29 @@
+{
+  "action": "sufficient",
+  "reasoning": "Re-triage confirms prior assessment. The issue is well-specified: exact file to edit, exact steps to modify, exact proposed wording, and a concrete example (PR #2578 / ADR 43) demonstrating the gap. The prior triage correctly identified this as a feature/skill enhancement with no blocking dependencies. One additional finding: issue #341 and open PR #500 document that skill files have migrated from internal/scaffold/fullsend-repo/skills/ to fullsend-ai/agents — the code-implementation skill exists at both locations, but the active copy is in fullsend-ai/agents/skills/code-implementation/SKILL.md. The implementation should target that file. This is an implementation detail, not a blocker — the change content is identical regardless of path.",
+  "clarity_scores": {
+    "symptom": 1.0,
+    "cause": 1.0,
+    "reproduction": 0.9,
+    "impact": 0.9,
+    "overall": 0.965
+  },
+  "triage_summary": {
+    "title": "Code agent should check relevant ADRs during planning phase",
+    "severity": "medium",
+    "category": "feature",
+    "problem": "The code-implementation skill (SKILL.md) does not instruct the code agent to check Architecture Decision Records during planning. This caused the agent on PR #2578 to follow an issue recommendation that violated ADR 43 (scaffold templates must remain header-free), requiring a full fix cycle to reverse.",
+    "root_cause_hypothesis": "Steps 3 and 8 of the code-implementation skill enumerate files to read during planning (CLAUDE.md, CONTRIBUTING.md, AGENTS.md, affected files, tests) but omit docs/ADRs/. The agent has no prompt to discover ADR constraints relevant to the area being changed.",
+    "reproduction_steps": [
+      "File an issue recommending an approach that conflicts with an existing ADR (e.g., embedding headers in scaffold templates, violating ADR 43)",
+      "Assign the code agent to implement the issue",
+      "Observe the code agent follows the issue recommendation without checking ADRs",
+      "Review agent flags the ADR violation, requiring a /fs-fix cycle"
+    ],
+    "environment": "Code agent running code-implementation skill in fullsend-ai repos with docs/ADRs/ directory",
+    "impact": "Each ADR violation costs one full code-review-fix iteration. The specific incident wasted one code commit plus one review pass. This class of failure will recur whenever an issue recommendation conflicts with an accepted ADR.",
+    "recommended_fix": "Two edits to the code-implementation skill SKILL.md (active copy in fullsend-ai/agents/skills/code-implementation/SKILL.md, NOT the stale copy at internal/scaffold/fullsend-repo/skills/code-implementation/SKILL.md — see issue #341 and PR #500 for migration context): (1) Step 3 substep 1 — note the existence of an ADR directory for later consultation. (2) Step 8 — new substep after substep 4: grep docs/ADRs/ for keywords matching the component/pattern being modified; follow ADR constraints over ad-hoc issue recommendations. The issue body provides exact proposed wording for both edits.",
+    "proposed_test_case": "Scenario: Code agent respects ADR constraints over conflicting issue recommendations\n  Given an issue recommending template-embedded headers\n  And ADR 43 in docs/ADRs/ constraining headers to deploy-time injection\n  When the code agent runs step 8 (Plan the implementation)\n  Then the agent transcript shows it reading at least one ADR file\n  And the implementation uses deploy-time injection, not template embedding\n\nValidation: on the next 3 code agent runs touching template/scaffold/header code, (1) the transcript shows ADR file reads during step 8, and (2) the review agent does not flag an avoidable ADR violation."
+  },
+  "comment": "<!-- fullsend:triage-agent -->\n## Triage Summary\n\n**Severity:** Medium · **Category:** Feature (skill enhancement)\n\n### Problem\nThe code-implementation skill does not instruct the code agent to check Architecture Decision Records during planning. On PR #2578, this caused the agent to follow an issue recommendation that violated ADR 43 (scaffold templates must remain header-free), requiring a full fix cycle.\n\n### Root Cause\nSteps 3 and 8 of the code-implementation skill enumerate files to read during planning — `CLAUDE.md`, `CONTRIBUTING.md`, `AGENTS.md`, affected files, tests — but omit `docs/ADRs/`. The agent has no prompt to discover ADR constraints relevant to the area being changed.\n\n### Recommended Fix\nTwo edits to `skills/code-implementation/SKILL.md`:\n1. **Step 3** — note the existence of an ADR directory for later consultation\n2. **Step 8** — new substep after substep 4: grep `docs/ADRs/` for keywords matching the component/pattern being modified; follow ADR constraints over ad-hoc issue recommendations\n\nThe proposed wording in the issue body is precise and ready to implement.\n\n### ⚠ File Location Note\nThe skill files have migrated from `internal/scaffold/fullsend-repo/skills/` to `fullsend-ai/agents` (see issue #341 and open PR #500). The active copy is at `fullsend-ai/agents/skills/code-implementation/SKILL.md` — the implementation should target that file, not the stale copy in this repo.\n\n### Proposed Test Case\n```\nScenario: Code agent respects ADR constraints over conflicting issue recommendations\n  Given an issue recommending template-embedded headers\n  And ADR 43 in docs/ADRs/ constraining headers to deploy-time injection\n  When the code agent runs step 8 (Plan the implementation)\n  Then the agent transcript shows it reading at least one ADR file\n  And the implementation uses deploy-time injection, not template embedding\n```\n\n### Notes\n- Related issues #1545 and #1546 (upstream repo) cover ADR awareness for retro and triage agents respectively — this issue correctly identifies the gap for the code agent.\n- No blocking dependencies identified. The migration note above is an implementation detail, not a blocker."
+}

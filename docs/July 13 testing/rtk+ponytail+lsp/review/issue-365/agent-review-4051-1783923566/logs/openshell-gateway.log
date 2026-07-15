@@ -1,0 +1,182 @@
+[1783923566.558] [gateway] [INFO ] [openshell_server::grpc::sandbox] minted sandbox JWT
+[1783923566.560] [gateway] [INFO ] [openshell_driver_podman::driver] Creating sandbox container
+[1783923619.557] [gateway] [INFO ] [openshell_driver_podman::driver] Sandbox container started
+[1783923619.558] [gateway] [INFO ] [openshell_server::grpc::sandbox] CreateSandbox request completed successfully
+[1783923619.558] [gateway] [INFO ] [openshell_server::grpc::policy] GetSandboxConfig served from spec (backfilled version 1)
+[1783923619.601] [gateway] [INFO ] [openshell_server::grpc::policy] GetSandboxProviderEnvironment request completed successfully
+[1783923619.820] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: accepted
+[1783923619.959] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923620.282] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923620.282] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923621.176] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923622.107] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923622.108] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923622.347] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923622.347] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923622.887] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923623.107] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923623.107] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923623.323] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923623.324] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923623.500] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923623.500] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923623.692] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923623.872] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923623.872] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923624.088] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923624.089] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923624.305] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923624.305] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923624.520] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923624.521] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923624.736] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923624.737] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923624.923] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923625.142] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923625.143] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923625.371] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923625.584] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923625.584] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923625.812] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923626.030] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923626.030] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923626.259] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923626.398] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923626.399] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923626.629] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923628.731] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923628.732] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923628.907] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923628.908] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923629.123] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923629.124] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923629.381] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923629.381] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923629.596] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923629.597] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923629.828] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923630.047] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923630.047] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923630.278] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923630.460] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923630.460] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923630.676] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923630.677] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923630.893] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923630.893] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923631.068] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923631.068] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923631.282] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923631.283] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923631.499] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923631.499] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923631.728] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923631.947] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923631.948] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923632.123] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923632.123] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923632.340] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923632.340] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923632.515] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923632.515] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923632.690] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923632.691] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923632.961] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923633.195] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923633.428] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923633.663] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923633.883] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923633.883] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923634.074] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923634.269] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923634.503] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923634.736] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923634.968] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923635.119] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923635.340] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923635.341] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923635.569] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923635.789] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923635.789] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923636.018] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923636.238] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923636.239] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923636.467] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923636.687] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923636.687] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923636.875] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923637.093] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923637.094] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923637.323] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923637.537] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923637.537] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923637.764] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923637.984] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923637.984] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923638.213] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923638.434] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923638.435] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923638.663] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923638.843] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923638.843] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923639.430] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923640.354] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923640.355] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923641.199] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923641.200] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923641.376] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923641.376] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923642.111] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923642.111] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923642.326] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923642.327] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923642.883] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923643.103] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923643.104] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923643.278] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923643.279] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923779.791] [gateway] [INFO ] [openshell_server::grpc::policy] SubmitPolicyAnalysis: persisted draft chunks
+[1783923883.451] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923883.671] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783923883.671] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783923889.785] [gateway] [INFO ] [openshell_server::grpc::policy] SubmitPolicyAnalysis: persisted draft chunks
+[1783924123.443] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924123.624] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924123.624] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783924363.475] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924363.695] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924363.695] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783924413.064] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924413.065] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783924413.291] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924413.463] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924413.646] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924413.833] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924413.834] [gateway] [INFO ] [openshell_server::grpc::sandbox] ExecSandbox (relay): command started
+[1783924413.979] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924414.192] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924414.342] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924414.629] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924414.823] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924415.023] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924415.170] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924415.311] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924415.525] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924415.693] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924415.835] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924416.049] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924416.214] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924416.428] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924416.611] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924416.818] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924417.000] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924417.213] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924417.420] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924417.603] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924417.817] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924418.059] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924418.273] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924418.455] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924421.511] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924421.693] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully
+[1783924421.906] [gateway] [INFO ] [openshell_server::supervisor_session] supervisor session: relay opened successfully

@@ -1,0 +1,23 @@
+{
+  "action": "prerequisites",
+  "reasoning": "Prior triage correctly identified that the retro agent definition and retro-analysis skill have migrated to fullsend-ai/agents. The implementation target files no longer live in this repository. The upstream equivalent issue fullsend-ai/fullsend#4241 is open and confirms the problem has worsened. No tracking issue exists yet in fullsend-ai/agents, and no open PR addresses this. PR #500 (documenting the migration in AGENTS.md) is still open. All prior triage findings remain valid — re-triage was triggered by owner without new information.",
+  "prerequisites": {
+    "existing": [
+      { "url": "https://github.com/fullsend-ai/fullsend/issues/4241" }
+    ],
+    "create": [
+      {
+        "repo": "fullsend-ai/agents",
+        "title": "Cap evidence issues per parent: skip retro evidence proposal after N data points",
+        "body": "## Problem\n\nThe retro agent files evidence issues for parent issues that already have many data points, creating noise without adding information. In fullsend-ai/fullsend, the top 5 parent issues account for 32 of 64+ open evidence issues. For parent issue #4006 alone, 11 evidence issues were filed in a 2-day window.\n\n## Proposed change\n\nAdd guidance to the retro agent definition (`agents/retro.md`) or the retro-analysis skill (`skills/retro-analysis/`) that implements an evidence cap:\n\n1. Before filing an evidence proposal for an existing parent issue, query the count of open issues whose title starts with 'Evidence for #N' (where N is the parent issue number).\n2. If the count is >= 5, skip the evidence proposal entirely — note in the summary that the pattern is already well-documented.\n3. Mention the parent issue number and the current PR as an additional data point in the summary comment (posted on the PR) without creating a new issue.\n\nThe check can use `gh api` to query issues filtered by title pattern. The cap of 5 is a suggested starting point.\n\n## Validation criteria\n\nOver the next 30 retro runs: (1) no new evidence issue should be created for a parent issue that already has >= 5 open evidence issues, (2) retro summary comments should still reference the parent issue and current PR as a data point even when the cap is hit.\n\nOriginates from fullsend-ai/fullsend#4241 and guyoron1/fullsend#526."
+      }
+    ]
+  },
+  "comment": "<!-- fullsend:triage-agent -->\n## Triage Summary (re-triage)\n\nAll findings from the prior triage remain valid. No new information was provided since the last analysis.\n\n**The implementation target lives in `fullsend-ai/agents`**, not this repository. The retro agent definition (`agents/retro.md`) and the retro-analysis skill migrated there — the copies under `internal/scaffold/fullsend-repo/` are stale. This is documented in #528 (with PR #500 still open).\n\n### Blocking dependencies\n\n1. **Upstream tracking issue** — `fullsend-ai/fullsend#4241` is open and confirms the problem has worsened (11 evidence issues filed in a 2-day window for a single parent).\n2. **No tracking issue in `fullsend-ai/agents`** — the actual code change needs to happen there. A prerequisite issue should be created in that repo with the evidence cap specification.\n\nUntil the `fullsend-ai/agents` issue is created and the change lands there, this issue remains blocked. The problem description, proposed solution, and validation criteria are all well-specified — the blocker is purely about where the code lives.",
+  "label_actions": {
+    "reason": "Issue is blocked on upstream work in fullsend-ai/agents where the retro agent code now lives.",
+    "actions": [
+      { "action": "add", "label": "blocked" }
+    ]
+  }
+}

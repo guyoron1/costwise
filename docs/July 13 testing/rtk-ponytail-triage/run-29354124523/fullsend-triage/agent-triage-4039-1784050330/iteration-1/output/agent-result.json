@@ -1,0 +1,11 @@
+{
+  "action": "prerequisites",
+  "reasoning": "Issue #523 is a mirror of the archived issue #189 — the bodies are identical. Open PR #503 already implements the exact AGENTS.md guidance proposed here (API pattern replication for sibling methods). PR #503 targets #189 but not #523, so once it merges the change will be in place. Per the prior triage analysis, this issue is blocked on that PR. No new information from comments changes this assessment.",
+  "prerequisites": {
+    "existing": [
+      { "url": "https://github.com/guyoron1/fullsend/pull/503" }
+    ],
+    "create": []
+  },
+  "comment": "This issue is a re-filing of the now-archived #189, which has identical content. PR #503 already implements the proposed AGENTS.md change — adding API pattern replication guidance to the Go code section, with the `commitFilesTo` truncation-handling example.\n\nOnce PR #503 merges, the guidance described here will be in place. If the merged content doesn't fully cover all aspects (retry logic, error wrapping), a follow-up issue can be opened for remaining gaps.\n\nBlocked on:\n- [ ] #503 — adds API pattern replication guidance to AGENTS.md\n\n<!-- fullsend:triage-agent -->"
+}

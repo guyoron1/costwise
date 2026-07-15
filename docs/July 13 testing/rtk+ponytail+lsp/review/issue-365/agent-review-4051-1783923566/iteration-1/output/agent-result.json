@@ -1,0 +1,49 @@
+{
+  "action": "comment",
+  "pr_number": 411,
+  "repo": "guyoron1/fullsend",
+  "head_sha": "936f918a7cc173cb9f61e4261dd9871f548c2294",
+  "body": "<!-- **Head SHA:** 936f918a7cc173cb9f61e4261dd9871f548c2294 -->\n\n## Review\n\n### Findings\n\n#### Medium\n\n- **[logic-error]** `internal/scaffold/fullsend-repo/skills/fix-review/SKILL.md` — The introductory paragraph of step 3a says: *\"When a human `/fs-fix` instruction mentions merge conflict resolution, or when the PR branch is behind the base branch, resolve the merge before planning any code changes.\"* The `or when the PR branch is behind the base branch` clause makes branch-behind-alone sufficient to trigger the merge. However, `fix.md` explicitly states *\"branch-behind alone is not sufficient\"*, and the decision logic later in the same step says *\"If either the branch is behind **and** the instruction requests it, or the instruction explicitly asks for merge conflict resolution.\"* The intro paragraph contradicts both the agent definition and its own detailed logic. An LLM agent following the intro could perform unsolicited merges on any PR that is behind its base branch.\n  Remediation: Rewrite the step 3a intro to match the decision logic: *\"When a human `/fs-fix` instruction explicitly asks for merge conflict resolution, or when the PR branch is behind the base branch **and** the instruction mentions merging, resolve the merge before planning any code changes.\"*\n\n- **[commit-message-prefix]** — The PR uses `feat(#365):` but per COMMITS.md, `feat` is reserved for new user-facing functionality. This change tunes internal agent behavior to address wasted agent time (a defect). COMMITS.md states: *\"Tightening internal heuristics, adjusting prompts, or tuning agent behavior that users don't directly control → refactor or fix depending on whether it corrects a defect.\"* Since issue #365 describes a defect (48 min wasted agent time), the correct prefix is `fix(#365):`.\n  Remediation: Change the commit message prefix from `feat(#365):` to `fix(#365):`.\n\n#### Low\n\n- **[step-numbering-inconsistency]** `internal/scaffold/fullsend-repo/skills/fix-review/SKILL.md`:51 — Step 3a is a peer of step 3 (Discover repo conventions), not a sub-step within it. The existing letter-suffix pattern (7a, 7b, 7c, 7d) represents sub-steps within a parent step. Consider renumbering or integrating the merge step as a conditional within step 3.\n\n- **[edge-case]** `internal/scaffold/fullsend-repo/skills/fix-review/SKILL.md` — The conflict marker grep `'<<<<<<< \\|=======\\|>>>>>>> '` uses an unanchored `=======` pattern (7 equals signs) that could match markdown heading separators or test fixtures, causing a false `exit 1`. The `<<<<<<< ` and `>>>>>>> ` patterns have trailing spaces for specificity, but `=======` does not.\n  Remediation: Anchor the equals pattern to line start/end: `'^<<<<<<< \\|^=======\\$\\|^>>>>>>> '`.\n\n- **[logic-gap]** `internal/scaffold/fullsend-repo/skills/fix-review/SKILL.md` — Step 3a prose says \"Skip this step for bot-triggered runs\" but the detection code has no explicit guard for `TRIGGER_SOURCE`. The implicit safety is that `HUMAN_INSTRUCTION` is empty for bot runs so the regex won't match, but this dependency is undocumented. An explicit early-return guard or a comment documenting the implicit safety would prevent accidental triggering.",
+  "findings": [
+    {
+      "severity": "medium",
+      "category": "logic-error",
+      "file": "internal/scaffold/fullsend-repo/skills/fix-review/SKILL.md",
+      "description": "The introductory paragraph of step 3a makes branch-behind-alone sufficient to trigger the merge, contradicting both fix.md (which says branch-behind alone is not sufficient) and the detailed decision logic later in the same step.",
+      "remediation": "Rewrite the step 3a intro to match the decision logic.",
+      "actionable": true
+    },
+    {
+      "severity": "medium",
+      "category": "commit-message-prefix",
+      "file": "N/A",
+      "description": "PR uses feat(#365) but per COMMITS.md this is agent behavior tuning addressing a defect, not a new user-facing feature. Should be fix(#365).",
+      "remediation": "Change the commit message prefix from feat(#365) to fix(#365).",
+      "actionable": true
+    },
+    {
+      "severity": "low",
+      "category": "step-numbering-inconsistency",
+      "file": "internal/scaffold/fullsend-repo/skills/fix-review/SKILL.md",
+      "line": 51,
+      "description": "Step 3a is a peer of step 3, not a sub-step within it. The existing letter-suffix pattern (7a-7d) represents sub-steps within a parent step.",
+      "actionable": true
+    },
+    {
+      "severity": "low",
+      "category": "edge-case",
+      "file": "internal/scaffold/fullsend-repo/skills/fix-review/SKILL.md",
+      "description": "The conflict marker grep uses an unanchored ======= pattern that could false-positive on markdown heading separators or test fixtures, causing an incorrect exit 1.",
+      "remediation": "Anchor the equals pattern to line boundaries.",
+      "actionable": true
+    },
+    {
+      "severity": "low",
+      "category": "logic-gap",
+      "file": "internal/scaffold/fullsend-repo/skills/fix-review/SKILL.md",
+      "description": "Step 3a says Skip this step for bot-triggered runs but the detection code has no explicit guard for TRIGGER_SOURCE. The implicit safety (empty HUMAN_INSTRUCTION) is undocumented.",
+      "remediation": "Add an explicit early-return guard or document the implicit safety.",
+      "actionable": true
+    }
+  ]
+}

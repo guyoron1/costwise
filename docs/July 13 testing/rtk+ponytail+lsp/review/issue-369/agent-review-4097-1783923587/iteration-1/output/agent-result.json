@@ -1,0 +1,26 @@
+{
+  "action": "approve",
+  "pr_number": 417,
+  "repo": "guyoron1/fullsend",
+  "head_sha": "ca9ed3c559047f687086f15d41f9115f95c91505",
+  "body": "<!-- **Head SHA:** ca9ed3c559047f687086f15d41f9115f95c91505 -->\n\n## Review\n\n### Findings\n\n#### Low\n\n- **[API contract / query correctness]** `internal/scaffold/fullsend-repo/skills/retro-analysis/SKILL.md:139` — The `gh api` query uses `in:title` with a quoted phrase, which matches substrings. An issue titled e.g. `Revert: Evidence for #42` would also match, potentially inflating the count. Given the cap is advisory (concurrency note already accepts off-by-one overshoot) and the title convention is defined by this skill itself, false-positive matches are extremely unlikely in practice.\n\n- **[instruction ambiguity / ordering]** `internal/scaffold/fullsend-repo/skills/retro-analysis/SKILL.md:126` — The instructions do not explicitly state whether the evidence cap check should run before or after the broader duplicate search. Running the cap check first (one API call) could save the cost of a subagent dedup search when the cap is already reached.\n  Remediation: Add a sentence like: \"For evidence proposals, run the cap check before the broader duplicate search — if the cap is already reached, you can skip both the evidence proposal and its dedup search.\"",
+  "findings": [
+    {
+      "severity": "low",
+      "category": "API contract / query correctness",
+      "file": "internal/scaffold/fullsend-repo/skills/retro-analysis/SKILL.md",
+      "line": 139,
+      "description": "The gh api query uses in:title with a quoted phrase, which matches substrings. An issue titled e.g. 'Revert: Evidence for #42' would also match, potentially inflating the count. Given the cap is advisory and the title convention is defined by this skill itself, false-positive matches are extremely unlikely in practice.",
+      "actionable": false
+    },
+    {
+      "severity": "low",
+      "category": "instruction ambiguity / ordering",
+      "file": "internal/scaffold/fullsend-repo/skills/retro-analysis/SKILL.md",
+      "line": 126,
+      "description": "The instructions do not explicitly state whether the evidence cap check should run before or after the broader duplicate search. Running the cap check first (one API call) could save the cost of a subagent dedup search when the cap is already reached.",
+      "remediation": "Add a sentence like: 'For evidence proposals, run the cap check before the broader duplicate search — if the cap is already reached, you can skip both the evidence proposal and its dedup search.'",
+      "actionable": true
+    }
+  ]
+}

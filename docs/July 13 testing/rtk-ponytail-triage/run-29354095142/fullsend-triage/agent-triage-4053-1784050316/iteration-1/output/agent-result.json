@@ -1,0 +1,28 @@
+{
+  "action": "sufficient",
+  "reasoning": "Re-triage triggered by owner. Prior triage was accurate \u2014 preserving all findings and adding upstream context. This is a well-specified feature request: the review agent lacks a path-based pre-check to flag PRs targeting deprecated internal/scaffold/fullsend-repo/ paths. The problem, root cause, reproduction steps, and validation criteria are all clearly described with multiple documented instances (PRs #2979, #2775, #3233, #3156). No open user-facing questions remain. No open PRs address this issue. Upstream #3659 proposes a generalized mechanism but is not a prerequisite \u2014 this issue can be implemented independently.",
+  "clarity_scores": {
+    "symptom": 1.0,
+    "cause": 0.95,
+    "reproduction": 0.95,
+    "impact": 0.85,
+    "overall": 0.95
+  },
+  "triage_summary": {
+    "title": "Review agent should detect and flag PRs modifying deprecated internal/scaffold/fullsend-repo/ paths",
+    "severity": "medium",
+    "category": "feature",
+    "problem": "The review agent performs full code-quality analysis on PRs targeting internal/scaffold/fullsend-repo/ without detecting that this content has migrated to fullsend-ai/agents. This wastes 2-3 review runs per misdirected PR and delays actionable feedback from same-day to ~5 days until a human reviewer intervenes.",
+    "root_cause_hypothesis": "No path-based pre-check exists in the review agent's dispatch or pre-check phase to detect deprecated directories and short-circuit with a redirect.",
+    "reproduction_steps": [
+      "Create a PR that modifies any file under internal/scaffold/fullsend-repo/ (e.g., skills/some-skill/SKILL.md)",
+      "Observe the review agent runs full code-quality analysis without flagging the deprecated location",
+      "Wait for a human reviewer to manually redirect the author to fullsend-ai/agents"
+    ],
+    "environment": "Review agent dispatch pipeline; affects all authorized-contributor PRs touching the deprecated scaffold path",
+    "impact": "Wasted compute (2-3 unnecessary review runs per misdirected PR), delayed contributor feedback (days vs minutes), and contributor frustration. At least 4+ documented instances: PRs #2979, #2775, #3233, #3156.",
+    "recommended_fix": "Add a path-matching rule in the review agent's pre-check or dispatch phase: (1) check changed files against internal/scaffold/fullsend-repo/** glob, (2) emit a high-severity finding directing the author to fullsend-ai/agents, (3) allow exceptions for scaffold propagation changes (version bumps, migration tooling). Consider aligning with the generalized deprecated-paths approach proposed in upstream fullsend-ai/fullsend#3659 for reusability across future migrations.",
+    "proposed_test_case": "1. Create a test PR modifying internal/scaffold/fullsend-repo/skills/some-skill/SKILL.md \u2014 expect the review agent emits a high-severity finding on the first run directing the author to fullsend-ai/agents.\n2. Create a test PR modifying only scaffold version/propagation files (e.g., version bumps) \u2014 expect the PR is NOT blocked (exception path works).\n3. Create a test PR touching both deprecated scaffold files and non-scaffold files \u2014 expect the deprecated-path finding is emitted alongside normal review findings."
+  },
+  "comment": "<!-- fullsend:triage-agent -->\n## Triage Summary\n\n**Severity:** Medium \u00b7 **Category:** Feature request\n\n### Problem\n\nThe review agent performs full code-quality analysis on PRs targeting `internal/scaffold/fullsend-repo/` without flagging that this content has migrated to `fullsend-ai/agents`. This wastes 2-3 review runs per misdirected PR and delays actionable feedback from same-day to ~5 days (until a human reviewer intervenes). At least 4+ documented instances confirm this is a recurring pattern.\n\n### Root Cause\n\nNo path-based pre-check exists in the review agent's dispatch phase to detect deprecated directories and short-circuit with a redirect.\n\n### Recommended Fix\n\nAdd a path-matching rule in the review agent's pre-check or dispatch phase:\n- Match changed files against `internal/scaffold/fullsend-repo/**`\n- Emit a high-severity finding directing the author to `fullsend-ai/agents`\n- Allow exceptions for scaffold propagation changes (version bumps, migration tooling)\n\nConsider aligning with the generalized deprecated-paths mechanism proposed in upstream fullsend-ai/fullsend#3659 for reusability across future migrations.\n\n### Related Issues\n\n- **#513** \u2014 Complementary CI-level check for fork PRs (review agent doesn't run on those)\n- **#528** \u2014 AGENTS.md documentation of the migration (labeled `blocked`)\n- **PR #500** \u2014 Adding deprecation READMEs to stale scaffold directories (open)\n- **Upstream #3659** \u2014 Generalized deprecated-paths detection mechanism\n\n### Proposed Test Case\n\n"
+}

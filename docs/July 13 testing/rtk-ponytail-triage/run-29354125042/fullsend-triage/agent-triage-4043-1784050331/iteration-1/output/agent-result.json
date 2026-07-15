@@ -1,0 +1,36 @@
+{
+  "action": "sufficient",
+  "reasoning": "Well-documented feature request with concrete evidence from PR #2360 in the upstream repo. The proposed change (task-ordering guidance for the fix agent) is specific, the implementation location is identified (fix agent definition in fullsend-ai/agents), and the proposed guidance text is ready to adapt. Prior triage was accurate and complete. No open user-facing questions, no duplicates, no blocking prerequisites. The owner re-triggered triage without adding context, so this re-run confirms the prior analysis.",
+  "clarity_scores": {
+    "symptom": 1.0,
+    "cause": 0.9,
+    "reproduction": 0.8,
+    "impact": 0.7,
+    "overall": 0.89
+  },
+  "triage_summary": {
+    "title": "Fix agent should resolve merge conflicts before other code changes in compound /fs-fix requests",
+    "severity": "medium",
+    "category": "feature",
+    "problem": "The fix agent processes compound /fs-fix instructions without prioritizing merge conflict resolution. When a branch has diverged from main and the instruction includes both merge conflict resolution and other tasks (review findings, coverage), the agent may make code changes against a stale base, causing conflicts that require a second fix run.",
+    "root_cause_hypothesis": "The fix agent definition lacks task-ordering guidance. Merge conflict resolution is treated as a parallel task rather than a prerequisite, so the agent may address review findings first against outdated code, then need a second run to handle the resulting merge conflicts.",
+    "reproduction_steps": [
+      "Have a branch that has diverged from main with merge conflicts",
+      "Trigger /fs-fix with a compound instruction including 'resolve merge conflicts' alongside other tasks like 'address review findings' or 'make codecov happy'",
+      "Observe that the fix agent may address review findings before resolving merge conflicts",
+      "The first run's changes may overlap with main's changes, requiring a second fix run"
+    ],
+    "environment": "Fix agent execution environment (fullsend-ai/agents fix agent definition and harness config)",
+    "impact": "Wastes ~48 minutes of agent time and ~25 minutes of human wait time per occurrence. Requires two human interactions instead of one. Risk of code changes being made against stale base that then conflict with main.",
+    "recommended_fix": "Add task-ordering guidance to the fix agent definition in fullsend-ai/agents. When a /fs-fix instruction includes merge conflict resolution (or the branch is behind the base branch), the agent should: (1) merge the base branch first, (2) resolve conflicts, (3) verify the merge is clean, (4) then proceed to other code changes. The proposed guidance text in the issue body is well-formed and ready to adapt.",
+    "proposed_test_case": "Scenario: Fix agent receives compound instruction on diverged branch\nGiven: A branch that is behind main with merge conflicts\nAnd: The /fs-fix instruction includes merge conflict resolution + other tasks\nWhen: The fix agent processes the instruction\nThen: The first commit should be a merge/rebase of the base branch\nAnd: Subsequent commits address review findings and coverage\n\nEdge cases:\n- Branch behind main but no actual file-level conflicts\n- Merge conflicts in files that also have review findings\n- Instruction doesn't mention merge conflicts but branch is detectably behind main"
+  },
+  "comment": "## Triage Summary\n\n**Severity:** Medium · **Category:** Feature (agent guidance)\n\n### Problem\nThe fix agent processes compound `/fs-fix` instructions without prioritizing merge conflict resolution. When a branch has diverged from main and the instruction includes merge conflict resolution alongside other tasks, the agent may make code changes against a stale base — requiring a second fix run to handle the resulting conflicts.\n\n### Evidence\nThe retro analysis of upstream PR #2360 documents a concrete case: two fix agent runs (~48 min total) were needed because the first run addressed review findings before merging main, and those changes overlapped with main's changes.\n\n### Root Cause Hypothesis\nThe fix agent definition lacks task-ordering guidance for compound instructions. Merge conflict resolution should be treated as a prerequisite step, not a parallel task.\n\n### Recommended Fix\nAdd ordering guidance to the fix agent definition in `fullsend-ai/agents` instructing the agent to:\n1. Detect if the branch is behind the base branch or has merge conflicts\n2. Merge the base branch and resolve conflicts first\n3. Verify the merge is clean (no conflict markers, code compiles)\n4. Only then proceed to review findings, coverage gaps, or other code changes\n\nThe proposed guidance text in the issue body is well-formed and ready to adapt. This extends upstream issue #2728 (verify explicit success criteria) with a specific ordering constraint.\n\n### Proposed Test Case\n```\nScenario: Fix agent receives compound instruction on diverged branch\nGiven: A branch that is behind main with merge conflicts\nAnd: The /fs-fix instruction includes merge conflict resolution + other tasks\nWhen: The fix agent processes the instruction\nThen: The first commit should be a merge/rebase of the base branch\nAnd: Subsequent commits address review findings and coverage\n\nEdge cases:\n- Branch behind main but no actual file-level conflicts\n- Merge conflicts in files that also have review findings\n- Instruction doesn't mention merge conflicts but branch is detectably behind main\n```",
+  "label_actions": {
+    "reason": "This is a feature request for new agent guidance, matching the 'feature' label. It is ready for implementation with no open questions.",
+    "actions": [
+      { "action": "add", "label": "feature" },
+      { "action": "add", "label": "ready-to-code" }
+    ]
+  }
+}

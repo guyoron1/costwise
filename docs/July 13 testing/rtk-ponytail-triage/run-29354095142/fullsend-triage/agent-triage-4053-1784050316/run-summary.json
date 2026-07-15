@@ -1,0 +1,33 @@
+{
+  "v": 1,
+  "trace_id": "2f9ad906a2cf4dc09333dde5a2da32fc",
+  "traceparent": "00-2f9ad906a2cf4dc09333dde5a2da32fc-7e692dafac722b3f-01",
+  "agent": "triage",
+  "model": "claude-opus-4-6",
+  "fullsend.work_item_id": "https://github.com/guyoron1/fullsend/issues/515",
+  "exit_code": 0,
+  "started_at": "2026-07-14T17:31:51.426724484Z",
+  "ended_at": "2026-07-14T17:35:51.303552735Z",
+  "duration_ms": 239876,
+  "steps": [
+    {
+      "name": "sandbox_create",
+      "duration_ms": 42748,
+      "status": "ok"
+    },
+    {
+      "name": "agent",
+      "duration_ms": 153484,
+      "status": "ok"
+    }
+  ],
+  "metrics": {
+    "input_tokens": 17,
+    "output_tokens": 8280,
+    "cache_creation_input_tokens": 23955,
+    "cache_read_input_tokens": 287974,
+    "total_cost_usd": 0.5,
+    "num_turns": 23,
+    "tool_calls": 22
+  }
+}

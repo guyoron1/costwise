@@ -1,0 +1,35 @@
+{
+  "action": "sufficient",
+  "reasoning": "Re-triage triggered by /fs-triage command. No new information since prior triage — the prior analysis remains valid. The issue is a well-scoped feature request with clear problem description, 4+ documented instances of the gap, a concrete proposed implementation, and explicit validation criteria. No open PR addresses it. #515 (review agent detection) and #528/PR #500 (docs) are complementary but not prerequisites. No open user-facing questions.",
+  "clarity_scores": {
+    "symptom": 1.0,
+    "cause": 0.9,
+    "reproduction": 0.9,
+    "impact": 0.9,
+    "overall": 0.94
+  },
+  "triage_summary": {
+    "title": "Add CI-level check for deprecated scaffold paths, covering fork PRs that the review agent skips",
+    "severity": "medium",
+    "category": "feature",
+    "problem": "Fork PRs modifying files under `internal/scaffold/fullsend-repo/` receive no automated guidance because the review agent is gated behind `is_event_actor_authorized()`, which returns false for fork PRs. Contributors wait hours for a human to manually redirect them. 4+ documented instances of this pattern.",
+    "root_cause_hypothesis": "The review agent dispatch workflow skips fork PRs entirely. No CI-level fallback exists to catch deprecated-path modifications from unauthorized actors.",
+    "reproduction_steps": [
+      "Fork the repo and create a PR modifying a file under internal/scaffold/fullsend-repo/",
+      "Observe that the dispatch workflow exits with 'No stage matched — skipping dispatch'",
+      "Wait for a human reviewer to manually redirect — typically hours"
+    ],
+    "environment": "GitHub Actions CI, fork PRs from external contributors",
+    "impact": "External contributors waste effort on misdirected PRs. Human reviewers spend time on manual redirects. 4+ documented instances with 5+ hour delays.",
+    "recommended_fix": "Add a step to the existing CI workflow (which runs on all PRs including forks) that checks changed files against `internal/scaffold/fullsend-repo/**`. On match, fail the check with a message directing contributors to fullsend-ai/agents. Allow exceptions for scaffold migration tooling (version bumps). This has limited shelf life — remove once deprecated files are deleted.",
+    "proposed_test_case": "Scenario 1: Fork PR touches deprecated scaffold path. Given a fork PR modifying internal/scaffold/fullsend-repo/skills/foo/SKILL.md, when CI runs, the deprecated-path check fails with a clear redirect message to fullsend-ai/agents. Scenario 2: PR only modifies scaffold migration tooling. Given a PR modifying only scaffold version bump files, when CI runs, the deprecated-path check passes (exception applies)."
+  },
+  "comment": "<!-- fullsend:triage-agent -->\n## Triage Summary\n\n**Severity:** Medium · **Category:** Feature\n\n### Problem\n\nFork PRs modifying files under `internal/scaffold/fullsend-repo/` get no automated guidance. The review agent is gated behind `is_event_actor_authorized()`, which returns false for fork PRs, so the dispatch workflow exits with \"No stage matched.\" Contributors wait hours for a human redirect. This is a recurring pattern with 4+ documented instances.\n\n### Relationship to Other Issues\n\n- **#515** — Review agent detection of deprecated paths. Complementary but covers only authorized contributors. This issue (#513) addresses the gap for fork PRs via CI.\n- **#528 / PR #500** — AGENTS.md documentation of the migration. Passive guidance (requires contributor to read docs). This issue adds active enforcement.\n\nThese three approaches (CI check, review agent rule, documentation) are complementary layers of defense.\n\n### Recommended Implementation\n\nAdd a step to the existing CI workflow that:\n1. Gets the list of changed files (GitHub API or `git diff`)\n2. Checks if any match `internal/scaffold/fullsend-repo/**`\n3. On match, fails with a message: *\"These files have moved to fullsend-ai/agents. Please open your PR there instead.\"*\n4. Allows exceptions for scaffold migration tooling PRs\n\nThis check has a limited shelf life — it becomes unnecessary once the deprecated files are removed.\n\n### Proposed Test Case\n\n```\nScenario: Fork PR touches deprecated scaffold path\n  Given a fork PR modifying internal/scaffold/fullsend-repo/skills/foo/SKILL.md\n  When CI runs\n  Then the deprecated-path check fails\n  And the failure message directs the contributor to fullsend-ai/agents\n\nScenario: PR only modifies scaffold migration tooling\n  Given a PR modifying only scaffold version bump files\n  When CI runs\n  Then the deprecated-path check passes (exception applies)\n```",
+  "label_actions": {
+    "reason": "This is a feature request for a new CI check. The 'feature' label matches the category, and 'component/dispatch' reflects that this touches the CI/dispatch workflow layer.",
+    "actions": [
+      { "action": "add", "label": "feature" },
+      { "action": "add", "label": "component/dispatch" }
+    ]
+  }
+}

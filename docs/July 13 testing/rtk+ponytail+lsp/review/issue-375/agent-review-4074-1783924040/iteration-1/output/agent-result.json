@@ -1,0 +1,25 @@
+{
+  "action": "approve",
+  "pr_number": 425,
+  "repo": "guyoron1/fullsend",
+  "head_sha": "a52a2c549a64cbd7bb8b836673fbee553e7ae353",
+  "body": "<!-- **Head SHA:** a52a2c549a64cbd7bb8b836673fbee553e7ae353 -->\n\n## Review — ✅ Approve\n\nClean, well-scoped refactoring that delivers exactly what #375 asked for: a canonical `FormatFinding` helper in `internal/security/`, consistent use of `Name` over `Scanner` with a documented rationale, and tests covering the function.\n\n### What changed\n\n- **New `FormatFinding(f Finding) string`** in `internal/security/scanner.go` — formats as `[severity] name: detail`, using `Name` (what was found) rather than `Scanner` (which scanner produced it). Godoc explains the choice.\n- **3 call sites updated** in `internal/cli/scan.go` (input, output, and context subcommands) to use the helper.\n- **Unit tests** cover standard, critical, and empty-field cases.\n\n### Observations (low, non-blocking)\n\n1. **CLI output format changes** — Two of the three updated call sites have user-visible output changes:\n   - `scan input` (line 125): previously showed `f.Scanner`, now shows `f.Name`. This is the intentional fix for the Scanner-vs-Name inconsistency documented in #375.\n   - `scan output` (line 196): previously formatted as `name: detail`, now formats as `[severity] name: detail` (adds severity bracket). Strictly a format change, but adds useful information.\n   - `scan context` (line 258): no behavioral change — old format already matched FormatFinding's output.\n\n   Neither change affects blocking/sanitization logic or exit codes — purely display.\n\n2. **One remaining inline site** — `internal/cli/run.go:1718` still formats findings inline (`Sanitized [%s] in %s: %s` with `f.Name, relPath, f.Detail`). This needs the extra `relPath` context that `FormatFinding` doesn't carry, so leaving it out of this refactor is reasonable. If more formatting call sites accumulate, a variant accepting extra context may be worth adding.\n\n3. **`bootstrap_scan.go` is clean** — The issue references duplication in `bootstrap_scan.go`, but that file only logs finding *counts* per file, not individual finding details — no inline formatting to update.\n\n### Verdict\n\nThe helper is correctly placed, properly documented, adequately tested, and all three in-scope call sites are migrated. The Scanner→Name and missing-severity-bracket inconsistencies from #375 are resolved. No security, correctness, or documentation concerns.\n\n---\n🤖 Reviewed with [fullsend](https://github.com/fullsend-ai/fullsend)",
+  "findings": [
+    {
+      "severity": "low",
+      "category": "behavior-change",
+      "file": "internal/cli/scan.go",
+      "line": 125,
+      "description": "The scan input subcommand now displays Finding.Name instead of Finding.Scanner in CLI output. This is the intentional fix for the inconsistency documented in #375, but it changes user-visible output format.",
+      "actionable": true
+    },
+    {
+      "severity": "low",
+      "category": "incomplete-refactoring",
+      "file": "internal/cli/run.go",
+      "line": 1718,
+      "description": "One inline finding-formatting call site remains in run.go. It includes relPath context that FormatFinding does not support, so excluding it from this refactor is reasonable. Consider a FormatFinding variant if more context-carrying sites appear.",
+      "actionable": true
+    }
+  ]
+}

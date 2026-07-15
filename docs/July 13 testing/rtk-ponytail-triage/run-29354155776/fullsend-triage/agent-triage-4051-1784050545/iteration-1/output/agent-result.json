@@ -1,0 +1,28 @@
+{
+  "action": "sufficient",
+  "reasoning": "Prior triage is thorough and accurate. The issue is a well-scoped refactoring task filed by the retro agent: extract a shared helper for formatting security.Finding details, eliminating 8 duplicated format loops across bootstrap_scan.go and scan.go, and resolving the Scanner vs Name field inconsistency. No open questions remain — the problem, location, fix, and validation criteria are all clearly specified. No duplicate issues or blocking PRs exist. This is a low-priority tech-debt item. Prior triage findings are preserved in full; no new information from comments changes the assessment.",
+  "clarity_scores": {
+    "symptom": 1.0,
+    "cause": 1.0,
+    "reproduction": 0.9,
+    "impact": 0.8,
+    "overall": 0.95
+  },
+  "triage_summary": {
+    "title": "Extract shared helper for formatting security finding details",
+    "severity": "low",
+    "category": "feature",
+    "problem": "8 duplicated format loops for printing security.Finding details exist across bootstrap_scan.go (6 copies from PR #2924) and scan.go (2 pre-existing variants). One variant in scan.go uses f.Scanner instead of f.Name, creating inconsistent user-facing output depending on the scan path.",
+    "root_cause_hypothesis": "No shared helper function exists for formatting Finding output. The code agent correctly followed the copy-paste pattern as instructed by triage, compounding pre-existing duplication. The Scanner vs Name inconsistency predates the duplication.",
+    "reproduction_steps": [
+      "Run: grep -rn 'f.Severity.*f.Name.*f.Detail\\|f.Severity.*f.Scanner.*f.Detail' internal/",
+      "Observe 8 matching format loops across bootstrap_scan.go and scan.go",
+      "Note the inconsistency: scan.go line 125 uses f.Scanner while all others use f.Name"
+    ],
+    "environment": "Go codebase, internal/security/ package",
+    "impact": "Low. Format drift risk across scan output paths; inconsistent field (Scanner vs Name) shown to users depending on which scan runs. No functional breakage — cosmetic and maintainability concern.",
+    "recommended_fix": "1. Add a helper function to internal/security/ (e.g., FormatFinding(f Finding) string or LogFindings(w io.Writer, findings []Finding)). 2. Resolve the Scanner vs Name inconsistency by examining the Finding struct and choosing the semantically correct field for user output; document the choice in godoc. 3. Replace all 8 call sites in bootstrap_scan.go and scan.go with calls to the helper.",
+    "proposed_test_case": "Test FormatFinding with a Finding containing known Severity, Name, and Detail values and assert the output matches '[severity] name: detail'. Test LogFindings with multiple findings written to a bytes.Buffer and assert each formatted line appears. Edge cases: empty Detail, empty Name, unusual Severity values."
+  },
+  "comment": "<!-- fullsend:triage-agent -->\n## Triage Summary\n\n**Severity:** low · **Category:** refactoring (new helper)\n\n### Problem\n\n8 duplicated format loops for printing `security.Finding` details exist across `bootstrap_scan.go` (6 copies added in PR #2924) and `scan.go` (2 pre-existing variants). One variant uses `f.Scanner` instead of `f.Name`, creating inconsistent output depending on which scan path runs.\n\n### Root Cause\n\nNo shared helper exists for formatting Finding output. The code agent correctly followed the copy-paste pattern as instructed, but that compounds the pre-existing duplication.\n\n### Recommended Fix\n\n1. Add a helper (e.g., `FormatFinding` or `LogFindings`) to `internal/security/`\n2. Resolve the `Scanner` vs `Name` inconsistency — examine the `Finding` struct to determine which field is semantically correct for user-facing output, document the choice in godoc\n3. Update all 8 call sites to use the helper\n\n### Validation\n\n```bash\n# After refactoring, only the helper definition should match:\ngrep -rn 'f.Severity.*f.Name.*f.Detail\\|f.Severity.*f.Scanner.*f.Detail' internal/\n```\n\n### Proposed Test\n\n```go\nfunc TestFormatFinding(t *testing.T) {\n    f := security.Finding{Severity: \"high\", Name: \"secret-leak\", Detail: \"found API key\"}\n    got := security.FormatFinding(f)\n    assert.Equal(t, \"[high] secret-leak: found API key\", got)\n}\n\nfunc TestLogFindings(t *testing.T) {\n    var buf bytes.Buffer\n    findings := []security.Finding{\n        {Severity: \"high\", Name: \"a\", Detail: \"d1\"},\n        {Severity: \"low\", Name: \"b\", Detail: \"d2\"},\n    }\n    security.LogFindings(&buf, findings)\n    assert.Contains(t, buf.String(), \"[high] a: d1\")\n    assert.Contains(t, buf.String(), \"[low] b: d2\")\n}\n```\n\nThis is a low-priority tech-debt item with no blocking dependencies. Ready for implementation."
+}

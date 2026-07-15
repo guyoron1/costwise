@@ -1,0 +1,268 @@
+Starting clone of 29 issue/PR pairs for LSP v2 experiment
+Timestamp: 2026-07-13T10:03:58Z
+---
+
+=== Processing issue #351 / PR #430 ===
+  Original title: [RTK+Ponytail] Remove invalid top-level `return 0` guard from inlined CSMA code in post-prioritize scripts
+  Head SHA: 135b059e655f18cb6da349bf7e4d2ae6caeb0bae
+  Slug: remove-csma-load-guard
+  Created issue #440
+  Created branch: lsp-test/440-remove-csma-load-guard
+  Created PR #441
+  Done: #351→#440, PR#430→PR#441
+
+=== Processing issue #352 / PR #434 ===
+  Original title: [RTK+Ponytail] Refactor: extract shared workflow-polling utility from admin.go and enrollment.go
+  Head SHA: a2a680cd657dfa24c0d4d1848186a759289a617b
+  Slug: extract-workflow-poll-utility
+  Created issue #442
+  Created branch: lsp-test/442-extract-workflow-poll-utility
+  Created PR #443
+  Done: #352→#442, PR#434→PR#443
+
+=== Processing issue #353 / PR #432 ===
+  Original title: [RTK+Ponytail] Add GH_TOKEN validation to pre-retro.sh to fail fast on invalid tokens
+  Head SHA: 3b34d79cf777c9ccbb6f1f63151b9f0240bdd015
+  Slug: pre-retro-token-validation
+  Created issue #444
+  Created branch: lsp-test/444-pre-retro-token-validation
+  Created PR #445
+  Done: #353→#444, PR#432→PR#445
+
+=== Processing issue #354 / PR #409 ===
+  Original title: [RTK+Ponytail] Prefetch PR context in pre-retro.sh to make retro agent resilient to in-sandbox token failures
+  Head SHA: cc5a11709571bc7f26cb9e9c1b8da8b90442ebb2
+  Slug: prefetch-retro-context
+  Created issue #446
+  Created branch: lsp-test/446-prefetch-retro-context
+  Created PR #447
+  Done: #354→#446, PR#409→PR#447
+
+=== Processing issue #355 / PR #422 ===
+  Original title: [RTK+Ponytail] Add CI-level check for deprecated scaffold paths, covering fork PRs that the review agent skips
+  Head SHA: b8e81827c1211ec4fb44716e9a6e5ccb5215ae88
+  Slug: deprecated-scaffold-ci-check
+  Created issue #448
+  Created branch: lsp-test/448-deprecated-scaffold-ci-check
+  Created PR #449
+  Done: #355→#448, PR#422→PR#449
+
+=== Processing issue #356 / PR #436 ===
+  Original title: [RTK+Ponytail] Review agent shell-safety gap: echo-vs-printf and heredoc quoting not caught on security-sensitive scripts
+  Head SHA: d07f6efce54de164ac128d2898ef4c98b303fe40
+  Slug: review-shell-safety
+  Created issue #450
+  Created branch: lsp-test/450-review-shell-safety
+  Created PR #451
+  Done: #356→#450, PR#436→PR#451
+
+=== Processing issue #357 / PR #410 ===
+  Original title: [RTK+Ponytail] Review agent should detect and flag PRs modifying deprecated internal/scaffold/fullsend-repo/ paths
+  Head SHA: 630ea10ee7d5a6753e4e40ca7011ec2ce9c04081
+  Slug: deprecated-scaffold-path-check
+  Created issue #452
+  Created branch: lsp-test/452-deprecated-scaffold-path-check
+  Created PR #453
+  Done: #357→#452, PR#410→PR#453
+
+=== Processing issue #358 / PR #437 ===
+  Original title: [RTK+Ponytail] Review agent: add shell correctness rule for top-level `return` in executed scripts
+  Head SHA: 2a55783a678441d717eb208df650a48047b983bb
+  Slug: shell-return-exit-review
+  Created issue #454
+  Created branch: lsp-test/454-shell-return-exit-review
+  Created PR #455
+  Done: #358→#454, PR#437→PR#455
+
+=== Processing issue #359 / PR #439 ===
+  Original title: [RTK+Ponytail] Review agent should flag when PRs change code exercised by path-filtered CI tests without updating the filter
+  Head SHA: d0511068d3f4b644df12677515c32cc2694804d5
+  Slug: ci-path-filter-heuristic
+  Created issue #456
+  Created branch: lsp-test/456-ci-path-filter-heuristic
+  Created PR #457
+  Done: #359→#456, PR#439→PR#457
+
+=== Processing issue #360 / PR #419 ===
+  Original title: [RTK+Ponytail] Review agent should verify caller-callee consistency for security-relevant defaults
+  Head SHA: 95cafcf1aff4afbc348da52c57f35023fd8337c8
+  Slug: caller-callee-security-heuristic
+  Created issue #458
+  Created branch: lsp-test/458-caller-callee-security-heuristic
+  Created PR #459
+  Done: #360→#458, PR#419→PR#459
+
+=== Processing issue #361 / PR #435 ===
+  Original title: [RTK+Ponytail] Review agent: flag inconsistent retry/backoff strategies within a file
+  Head SHA: 8943637a809b500798f892ad5c3302052946ae4a
+  Slug: flag-inconsistent-backoff
+  Created issue #460
+  Created branch: lsp-test/460-flag-inconsistent-backoff
+  Created PR #461
+  Done: #361→#460, PR#435→PR#461
+
+=== Processing issue #362 / PR #424 ===
+  Original title: [RTK+Ponytail] Review agent should use comment-only (not approve) on governance/process document PRs
+  Head SHA: 94e0887be484d2d2e0330c4d5c1a815a4c95aa32
+  Slug: governance-doc-comment-only
+  Created issue #462
+  Created branch: lsp-test/462-governance-doc-comment-only
+  Created PR #463
+  Done: #362→#462, PR#424→PR#463
+
+=== Processing issue #363 / PR #429 ===
+  Original title: [RTK+Ponytail] reservedSandboxKeys blocklist does not cover security-sensitive env vars blocked by reservedCredentialKeys
+  Head SHA: aaa53fa7089aa05fcf07e12ca62348740650ad44
+  Slug: unify-env-blocklist
+  Created issue #464
+  Created branch: lsp-test/464-unify-env-blocklist
+  Created PR #465
+  Done: #363→#464, PR#429→PR#465
+
+=== Processing issue #364 / PR #427 ===
+  Original title: [RTK+Ponytail] CLI and docs give no actionable guidance when a GitHub org rejects classic PATs
+  Head SHA: 4081de8622684915a04611aa76a8a18a0981df7a
+  Slug: classic-pat-guidance
+  Created issue #466
+  Created branch: lsp-test/466-classic-pat-guidance
+  Created PR #467
+  Done: #364→#466, PR#427→PR#467
+
+=== Processing issue #365 / PR #411 ===
+  Original title: [RTK+Ponytail] Fix agent should resolve merge conflicts as a prerequisite before code changes
+  Head SHA: 936f918a7cc173cb9f61e4261dd9871f548c2294
+  Slug: fix-merge-conflict-ordering
+  Created issue #468
+  Created branch: lsp-test/468-fix-merge-conflict-ordering
+  Created PR #469
+  Done: #365→#468, PR#411→PR#469
+
+=== Processing issue #366 / PR #418 ===
+  Original title: [RTK+Ponytail] Code agent should replicate error handling from sibling methods using the same API endpoint
+  Head SHA: bc05aa00402191eb61cc27eec2318e3b7e9e78ce
+  Slug: api-pattern-replication
+  Created issue #470
+  Created branch: lsp-test/470-api-pattern-replication
+  Created PR #471
+  Done: #366→#470, PR#418→PR#471
+
+=== Processing issue #367 / PR #433 ===
+  Original title: [RTK+Ponytail] Fix elif syntax error and duplicate permissions block in building-custom-agents guide
+  Head SHA: b100f616ff4a5acd1aef86ded69455ee52378ed3
+  Slug: fix-doc-elif-permissions
+  Created issue #472
+  Created branch: lsp-test/472-fix-doc-elif-permissions
+  Created PR #473
+  Done: #367→#472, PR#433→PR#473
+
+=== Processing issue #368 / PR #428 ===
+  Original title: [RTK+Ponytail] fullsend run: render agent event stream live during execution
+  Head SHA: e5b7dff47e597aa0655158c49e259ce5a9018454
+  Slug: live-event-stream
+  Created issue #474
+  Created branch: lsp-test/474-live-event-stream
+  Created PR #475
+  Done: #368→#474, PR#428→PR#475
+
+=== Processing issue #369 / PR #417 ===
+  Original title: [RTK+Ponytail] Cap evidence issues per parent: stop filing after N data points for the same tracked issue
+  Head SHA: ca9ed3c559047f687086f15d41f9115f95c91505
+  Slug: cap-evidence-issues
+  Created issue #476
+  Created branch: lsp-test/476-cap-evidence-issues
+  Created PR #477
+  Done: #369→#476, PR#417→PR#477
+
+=== Processing issue #370 / PR #412 ===
+  Original title: [RTK+Ponytail] Code agent should check relevant ADRs during planning phase
+  Head SHA: 73113e449a196ba3c09e9209271ed62024ef7425
+  Slug: adr-awareness-code-skill
+  Created issue #478
+  Created branch: lsp-test/478-adr-awareness-code-skill
+  Created PR #479
+  Done: #370→#478, PR#412→PR#479
+
+=== Processing issue #371 / PR #420 ===
+  Original title: [RTK+Ponytail] AGENTS.md: document that agent/skill content has moved to fullsend-ai/agents
+  Head SHA: 8bcd31d1e7403ce8f14f505fbacd20982ac057a7
+  Slug: document-agents-repo-migration
+  Created issue #480
+  Created branch: lsp-test/480-document-agents-repo-migration
+  Created PR #481
+  Done: #371→#480, PR#420→PR#481
+
+=== Processing issue #372 / PR #426 ===
+  Original title: [RTK+Ponytail] Evidence for #1144: annotated-tag silent-failure bug consistently rated [low] while human rated [high]
+  Head SHA: 0da18646e1399071b18b542bda4950f3be0d1f62
+  Slug: silent-failure-escalation
+  Created issue #482
+  Created branch: lsp-test/482-silent-failure-escalation
+  Created PR #483
+  Done: #372→#482, PR#426→PR#483
+
+=== Processing issue #373 / PR #413 ===
+  Original title: [RTK+Ponytail] Add AGENTS.md guidance: new problem docs should include backlinks from existing docs that reference the topic
+  Head SHA: ad9d6bdf727bc623d843dbb77f759c8e78f71529
+  Slug: agents-md-backlink-guidance
+  Created issue #484
+  Created branch: lsp-test/484-agents-md-backlink-guidance
+  Created PR #485
+  Done: #373→#484, PR#413→PR#485
+
+=== Processing issue #374 / PR #414 ===
+  Original title: [RTK+Ponytail] Post-script companion scripts not accessible when resolved from URL-based cache
+  Head SHA: b26220ffbefc300e6b91b034b9f4b71428209eab
+  Slug: companion-fallback
+  Created issue #486
+  Created branch: lsp-test/486-companion-fallback
+  Created PR #487
+  Done: #374→#486, PR#414→PR#487
+
+=== Processing issue #375 / PR #425 ===
+  Original title: [RTK+Ponytail] Extract shared helper for formatting security finding details
+  Head SHA: a52a2c549a64cbd7bb8b836673fbee553e7ae353
+  Slug: format-finding-helper
+  Created issue #488
+  Created branch: lsp-test/488-format-finding-helper
+  Created PR #489
+  Done: #375→#488, PR#425→PR#489
+
+=== Processing issue #376 / PR #421 ===
+  Original title: [RTK+Ponytail] Add AGENTS.md guidance for secure HTTP client construction in Go
+  Head SHA: 8d10b3bcc4042f623f97cb15c41782f323a168d5
+  Slug: secure-http-guidance
+  Created issue #490
+  Created branch: lsp-test/490-secure-http-guidance
+  Created PR #491
+  Done: #376→#490, PR#421→PR#491
+
+=== Processing issue #377 / PR #423 ===
+  Original title: [RTK+Ponytail] Document mint version-stamping pattern in AGENTS.md to prevent env-var anti-pattern
+  Head SHA: 253ab43f0f80c9862b1adda317ed3d88c2ebb5a3
+  Slug: mint-stamping-docs
+  Created issue #492
+  Created branch: lsp-test/492-mint-stamping-docs
+  Created PR #493
+  Done: #377→#492, PR#423→PR#493
+
+=== Processing issue #379 / PR #415 ===
+  Original title: [RTK+Ponytail] post-review.sh fails with 422 when REVIEW_TOKEN undefined after PR #2389
+  Head SHA: c819c40fa2614773a03d5497f2198fc08c3aacda
+  Slug: fix-harness-runner-env-yaml
+  Created issue #494
+  Created branch: lsp-test/494-fix-harness-runner-env-yaml
+  Created PR #495
+  Done: #379→#494, PR#415→PR#495
+
+=== Processing issue #380 / PR #438 ===
+  Original title: [RTK+Ponytail] TestRunAgent_* tests hang when openshell is installed
+  Head SHA: 12958d42f6489fdc57fe5221df844d42e6489240
+  Slug: stub-sandbox-ensure-available
+  Created issue #496
+  Created branch: lsp-test/496-stub-sandbox-ensure-available
+  Created PR #497
+  Done: #380→#496, PR#438→PR#497
+
+=== COMPLETE ===
+Total cloned: 29 issue/PR pairs
+Mapping file: /Users/goron/Desktop/the_next_big_thing/docs/July 13 testing/lsp-v2-clone-mapping.csv

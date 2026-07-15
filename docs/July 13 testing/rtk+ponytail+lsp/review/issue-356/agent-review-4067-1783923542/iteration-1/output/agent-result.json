@@ -1,0 +1,18 @@
+{
+  "action": "approve",
+  "pr_number": 436,
+  "repo": "guyoron1/fullsend",
+  "head_sha": "d07f6efce54de164ac128d2898ef4c98b303fe40",
+  "body": "<!-- **Head SHA:** d07f6efce54de164ac128d2898ef4c98b303fe40 -->\n\n## Review\n\n### Findings\n\n#### Low\n\n- **[documentation-placement]** `internal/scaffold/fullsend-repo/skills/code-review/SKILL.md:92` — The shell-safety heuristics are placed in the Correctness dimension, which is the right primary home for data-corruption detection. These patterns also have a security angle when agent-controlled content flows through harness shell scripts. A brief cross-reference from the Security dimension (SKILL.md or security.md) would help reviewers discover this guidance when evaluating shell scripts for security concerns.",
+  "findings": [
+    {
+      "severity": "low",
+      "category": "documentation-placement",
+      "file": "internal/scaffold/fullsend-repo/skills/code-review/SKILL.md",
+      "line": 92,
+      "description": "The shell-safety heuristics are placed in the Correctness dimension, which is the right primary home for data-corruption detection. These patterns also have a security angle when agent-controlled content flows through harness shell scripts. A brief cross-reference from the Security dimension would help reviewers discover this guidance when evaluating shell scripts for security concerns.",
+      "remediation": "Add a brief cross-reference in the Security dimension noting that shell-safety patterns for harness scripts are documented in the Correctness dimension.",
+      "actionable": true
+    }
+  ]
+}

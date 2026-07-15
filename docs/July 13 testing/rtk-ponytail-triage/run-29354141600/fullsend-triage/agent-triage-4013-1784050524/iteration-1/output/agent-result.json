@@ -1,0 +1,11 @@
+{
+  "action": "prerequisites",
+  "reasoning": "PR #500 directly implements the exact change requested in this issue: an AGENTS.md section documenting the migration to fullsend-ai/agents plus deprecation READMEs in the three stale scaffold directories. The PR has passed automated review and is awaiting human approval (AGENTS.md is a protected path). Once it merges, this issue's core request is resolved. Prior triage correctly identified this dependency. No new information changes that assessment.",
+  "prerequisites": {
+    "existing": [
+      { "url": "https://github.com/guyoron1/fullsend/pull/500" }
+    ],
+    "create": []
+  },
+  "comment": "<!-- fullsend:triage-agent -->\n## Triage update\n\nPR #500 already implements the change proposed here — it adds an AGENTS.md section documenting the migration to `fullsend-ai/agents` and places deprecation READMEs in the three stale scaffold directories (`agents/`, `skills/`, `harness/`). This matches the proposed fix precisely.\n\nThe PR has passed automated review but is awaiting human approval because AGENTS.md is a protected path. Once it merges, the core request in this issue will be resolved.\n\nRelated open issues for complementary enforcement:\n- **#515** — Review agent should flag PRs modifying deprecated scaffold paths\n- **#513** — CI-level check for deprecated scaffold paths (covers fork PRs)\n\n**Blocked by:**\n- PR #500 (document agent content migration to fullsend-ai/agents)"
+}

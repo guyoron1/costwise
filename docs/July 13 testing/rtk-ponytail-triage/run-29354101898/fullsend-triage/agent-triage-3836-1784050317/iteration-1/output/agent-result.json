@@ -1,0 +1,35 @@
+{
+  "action": "sufficient",
+  "reasoning": "Well-specified feature request with two concrete asks: (1) add internal/harness/** to functional-tests.yml path filter, (2) add a review agent heuristic to flag CI path filter gaps on modified files. Prior triage identified these clearly and documented related upstream work (fullsend-ai/fullsend#2275 for new files vs this issue for modified files). No open PRs address this. Re-triage was triggered by owner without additional context, so prior analysis stands. All prior findings preserved.",
+  "clarity_scores": {
+    "symptom": 1.0,
+    "cause": 0.9,
+    "reproduction": 0.8,
+    "impact": 0.9,
+    "overall": 0.915
+  },
+  "triage_summary": {
+    "title": "Review agent should flag when PRs change code exercised by path-filtered CI tests without updating the filter",
+    "severity": "medium",
+    "category": "feature",
+    "problem": "The review agent does not cross-reference PR-modified file paths against CI workflow paths filters. This allowed PR #2947 (upstream) to modify code under internal/cli/ that is exercised by the functional-tests workflow, but the workflow's paths filter didn't include that directory — integration tests never ran and a bug shipped to main within 18 hours.",
+    "root_cause_hypothesis": "The review agent has no heuristic for checking whether modified files fall within the execution path of path-filtered CI workflows. Additionally, internal/harness/** is still missing from the functional-tests.yml paths filter despite being recommended by a human reviewer on the fix PR.",
+    "reproduction_steps": [
+      "Submit a PR that modifies a file under internal/cli/ or internal/harness/",
+      "Observe that the functional-tests workflow does not trigger (paths filter does not include these directories)",
+      "Observe that the review agent does not flag the CI coverage gap"
+    ],
+    "environment": "GitHub Actions CI with path-filtered workflows; review agent running across PRs",
+    "impact": "Bugs in code exercised by integration tests can ship to main undetected when the modified files are not in the CI workflow paths filter. Real incident: allowlist propagation bug shipped and broke main within 18 hours.",
+    "recommended_fix": "Two changes needed: (1) Add internal/harness/** to .github/workflows/functional-tests.yml paths filter (per waynesun09's review recommendation on upstream PR #3425). (2) Add a review agent heuristic that cross-references modified files against path-filtered CI workflow triggers and flags files that are exercised by tests but not in the filter. The related upstream issue fullsend-ai/fullsend#2275 covers new files missing from filters — this issue covers modified files in execution paths not covered by filters, which is the complementary case.",
+    "proposed_test_case": "Scenario 1 — Modified file outside CI path filter is flagged: Given a workflow YAML with paths filter [eval/**, internal/scaffold/**], and a PR that modifies internal/harness/loader.go, when the review agent analyzes the PR, it should emit a finding noting internal/harness/ is exercised by functional-tests but not in its paths filter. Scenario 2 — Path filter triggers functional tests: Given internal/harness/** is added to functional-tests.yml paths, when a PR modifies internal/harness/loader.go, the functional-tests workflow should trigger. Scenario 3 — No false positive for unrelated paths: Given a PR that modifies docs/README.md (not in the execution path of functional-tests), the review agent should NOT flag a path filter gap."
+  },
+  "comment": "<!-- fullsend:triage-agent -->\n## Triage Summary\n\n**Category:** Feature request · **Severity:** Medium\n\n### Problem\n\nThe review agent does not cross-reference PR-modified file paths against CI workflow `paths` filters. This allowed a real incident where a PR modified code under `internal/cli/` exercised by the functional-tests workflow, but the workflow's `paths` filter didn't include that directory — integration tests never ran and a bug shipped to main within 18 hours.\n\n### Two concrete asks\n\n1. **Immediate path filter fix:** Add `internal/harness/**` to `.github/workflows/functional-tests.yml` `paths` filter (per waynesun09's review recommendation on upstream PR #3425, which already added `internal/cli/run.go`).\n2. **Review agent heuristic:** When a PR modifies files under paths not covered by any CI workflow path filter, and those files are in the execution path of path-filtered CI, flag it as a finding.\n\n### Related work\n\n- Upstream fullsend-ai/fullsend#2275 covers the adjacent case of *new files* missing from path filters — this issue covers *modified files* in execution paths not covered by filters.\n- Upstream fullsend-ai/fullsend#3444 is the canonical issue this was mirrored from (open, triaged).\n- No open PRs currently address either part of this request.\n\n### Proposed test approach\n\n```\nScenario: Modified file outside CI path filter is flagged\n  Given a workflow YAML with paths filter: [\"eval/**\", \"internal/scaffold/**\"]\n  And a PR modifies internal/harness/loader.go\n  When the review agent analyzes the PR\n  Then it should emit a finding noting internal/harness/ is exercised\n       by functional-tests but not in its paths filter\n\nScenario: Path filter triggers functional tests\n  Given internal/harness/** is added to functional-tests.yml paths\n  When a PR modifies internal/harness/loader.go\n  Then the functional-tests workflow should trigger\n\nScenario: No false positive for unrelated paths\n  Given a PR modifies docs/README.md\n  When the review agent analyzes the PR\n  Then it should NOT flag a path filter gap for functional-tests\n```",
+  "label_actions": {
+    "reason": "Feature request targeting the review agent and CI path filter behavior. Medium priority based on real incident but non-blocking workaround exists (manual review).",
+    "actions": [
+      { "action": "add", "label": "feature" },
+      { "action": "add", "label": "enhancement" }
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "action": "approve",
+  "pr_number": 414,
+  "repo": "guyoron1/fullsend",
+  "head_sha": "b26220ffbefc300e6b91b034b9f4b71428209eab",
+  "body": "<!-- **Head SHA:** b26220ffbefc300e6b91b034b9f4b71428209eab -->\n\n## Review — PR #414\n\n**Verdict:** approve\n**Reviewed:** `internal/scaffold/fullsend-repo/scripts/post-fix.sh` (+19 −1)\n\n### Summary\n\nThis PR adds fallback path resolution to `post-fix.sh` for locating the companion `process-fix-result.py` when the script runs from the content-addressed cache (where companions aren't co-located). The fix is minimal, correct, and well-integrated with the existing downstream guard.\n\nThe fallback probes `${GITHUB_WORKSPACE}/scripts/` (per-org install) and `${GITHUB_WORKSPACE}/.fullsend/scripts/` (per-repo install), emits a `::warning::` when using a fallback, and preserves the existing graceful-skip behavior when no path works.\n\n### Findings\n\n**1. Empty `GITHUB_WORKSPACE` probes root-level paths** · `low` · correctness\nWhen `GITHUB_WORKSPACE` is unset, `${GITHUB_WORKSPACE:-}` expands to empty, producing paths `/scripts` and `/.fullsend/scripts`. The `-f` test will fail on any sane system, so this is benign — but adding a `[ -z \"${GITHUB_WORKSPACE:-}\" ]` early-return would avoid two unnecessary stat calls and make intent clearer.\n\n**2. Fallback loses content-addressed integrity** · `low` · defense-in-depth\nThe original co-located path inherits integrity verification from the content-addressed cache hash. The workspace fallback relies on the \"Prepare workspace\" step having placed the correct file. This is safe today (runner populates from trusted sources, `scripts/` is a protected path), but the integrity chain is weaker. A sha256 check of the fallback script would restore it.\n\n**3. `post-prioritize.sh` has analogous companion vulnerability** · `low` · incomplete-fix\n`post-prioritize.sh` line 17 uses `source \"${SCRIPT_DIR}/lib/github-api-csma.sh\"` with the same `BASH_SOURCE`-relative pattern. If that script is ever resolved from the content-addressed cache, it would hard-fail (under `set -euo pipefail`) rather than gracefully degrade. Worth a follow-up fix.\n\n**4. Workflow command injection — verified safe** · `low` · GHA-injection\nThe new `::warning::` line interpolates `${SCRIPT_DIR}` (from `BASH_SOURCE` dirname + `pwd`) and `${_fallback_dir}` (from `GITHUB_WORKSPACE` + literal suffix). Both are runner-level values, not attacker-controllable. No `::` injection, newline injection, or control character injection is possible through these paths.\n\n### Verified\n\n- ✅ `process-fix-result.py` is the only companion script in `post-fix.sh`\n- ✅ Fallback integrates correctly with the existing `[ ! -f \"${PROCESS_SCRIPT}\" ]` guard at section 7\n- ✅ `unset _fallback_dir` is appropriate under `set -euo pipefail`\n- ✅ `GITHUB_WORKSPACE` correctly placed in the \"Optional environment variables\" header block\n- ✅ Bug fix tier classification is accurate\n- ✅ No PR body injection patterns detected\n- ✅ No protected path violations\n- ✅ Fallback paths are within the runner's trusted workspace, not accessible to the agent sandbox",
+  "findings": [
+    {
+      "severity": "low",
+      "category": "correctness",
+      "file": "internal/scaffold/fullsend-repo/scripts/post-fix.sh",
+      "line": 308,
+      "description": "When GITHUB_WORKSPACE is unset, ${GITHUB_WORKSPACE:-} expands to empty, producing fallback paths /scripts and /.fullsend/scripts. The -f test prevents any incorrect selection, but two unnecessary root-level stat calls occur.",
+      "remediation": "Add [ -z \"${GITHUB_WORKSPACE:-}\" ] guard before the for loop to skip fallback entirely when the variable is unset.",
+      "actionable": true
+    },
+    {
+      "severity": "low",
+      "category": "defense-in-depth",
+      "file": "internal/scaffold/fullsend-repo/scripts/post-fix.sh",
+      "line": 314,
+      "description": "The workspace fallback path loses the implicit integrity verification provided by the content-addressed cache. The Prepare workspace step populates from trusted sources and scripts/ is a protected path, so this is safe today.",
+      "remediation": "Consider computing a sha256 hash of the fallback process-fix-result.py and comparing against an expected value embedded in post-fix.sh or passed via runner_env.",
+      "actionable": true
+    },
+    {
+      "severity": "low",
+      "category": "incomplete-fix",
+      "file": "internal/scaffold/fullsend-repo/scripts/post-prioritize.sh",
+      "line": 17,
+      "description": "post-prioritize.sh has the same BASH_SOURCE-relative companion resolution pattern (source \"${SCRIPT_DIR}/lib/github-api-csma.sh\") without fallback. If resolved from the content-addressed cache, it would hard-fail under set -euo pipefail.",
+      "remediation": "Apply a similar fallback pattern or confirm the prioritize harness never resolves scripts from the content-addressed cache.",
+      "actionable": true
+    },
+    {
+      "severity": "low",
+      "category": "GHA-injection",
+      "file": "internal/scaffold/fullsend-repo/scripts/post-fix.sh",
+      "line": 313,
+      "description": "The new ::warning:: line interpolates ${SCRIPT_DIR} and ${_fallback_dir}. Both are runner-level values (BASH_SOURCE dirname and GITHUB_WORKSPACE), not attacker-controllable. Verified safe — no injection vector.",
+      "actionable": false
+    }
+  ]
+}

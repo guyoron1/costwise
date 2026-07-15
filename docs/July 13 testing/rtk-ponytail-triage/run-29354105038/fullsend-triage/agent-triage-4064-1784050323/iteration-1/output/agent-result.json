@@ -1,0 +1,11 @@
+{
+  "action": "prerequisites",
+  "reasoning": "Issue #516 requests adding a shell correctness rule for top-level `return` in executed scripts to AGENTS.md. PR #504 already implements this exact change — it adds the same `return` vs `exit` guidance to the Shell scripting section of AGENTS.md. PR #504 is still open with the `requires-manual-review` label. The prior triage correctly identified this dependency. No new information has changed the assessment.",
+  "prerequisites": {
+    "existing": [
+      { "url": "https://github.com/guyoron1/fullsend/pull/504" }
+    ],
+    "create": []
+  },
+  "comment": "This change is already implemented in open PR #504, which adds the shell `return` vs `exit` correctness rule to AGENTS.md. That PR has completed review (with some suggested wording refinements) and is awaiting manual merge under the `requires-manual-review` label.\n\nOnce PR #504 lands, this issue can be closed — both describe the same change. No additional implementation work is needed."
+}

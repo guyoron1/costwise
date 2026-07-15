@@ -1,0 +1,18 @@
+{
+  "action": "approve",
+  "pr_number": 421,
+  "repo": "guyoron1/fullsend",
+  "head_sha": "8d10b3bcc4042f623f97cb15c41782f323a168d5",
+  "body": "<!-- **Head SHA:** 8d10b3bcc4042f623f97cb15c41782f323a168d5 -->\n\n## Review — Approve\n\n**PR:** docs(#376): add secure HTTP client guidance to AGENTS.md\n**Scope:** 1 file, 19 additions — documentation only\n\n### Summary\n\nThis PR adds a well-structured \"Secure HTTP clients\" subsection under \"Go code\" in AGENTS.md, documenting SSRF hardening requirements for outbound HTTP clients. The change directly traces to issue #376 (retro from PR #3002's iterative security fixes) and stays within its authorized scope.\n\n### Verification\n\nAll technical claims in the new documentation were verified against the current codebase:\n\n| Claim | Verified | Source |\n|---|---|---|\n| `FetchURL` exists | ✅ | `internal/fetch/fetch.go:93` |\n| `CheckIP` / `IsInternal` exist | ✅ | `internal/netutil/ip.go:39,70` |\n| HTTPS-only enforcement | ✅ | `fetch.go:104-106` |\n| DNS pre-resolution + IP validation | ✅ | `fetch.go:120-135` via `netutil.IsInternal` |\n| IP-pinned DialContext | ✅ | `fetch.go:156-169` |\n| Redirect blocking | ✅ | `fetch.go:178-180` (`http.ErrUseLastResponse`) |\n| 30s default timeout | ✅ | `fetch.go:76` (`DefaultPolicy.Timeout`) |\n| 10 MB response body limit | ✅ | `fetch.go:74` (`DefaultPolicy.MaxSizeBytes`) |\n| Domain allowlisting | ✅ | `fetch.go:114-117` |\n| Proxy disabled (via zero-value) | ✅ | `fetch.go:156` — `&http.Transport{}` zero-value `Proxy` is nil |\n\n### Dimensions reviewed\n\n- **Correctness:** All referenced symbols, behaviors, and default values are technically accurate. No contradictions.\n- **Security:** Clean diff — no secrets, injection patterns, Unicode steganography, or permission changes. The guidance itself is security-positive.\n- **Intent & coherence:** Traces to #376, scope matches, `###` heading level correct under `## Go code`, placement appropriate.\n- **Style/conventions:** Follows established AGENTS.md patterns (bold-label paragraphs, bullet lists, canonical implementation references, prohibited patterns).\n- **Docs currency:** All code references accurate. One pre-existing staleness noted below.\n- **Cross-repo contracts:** Skipped — no exported interfaces modified.\n\n### Actionable follow-up\n\n**Pre-existing doc staleness** (`low`): `docs/plans/universal-harness-access-phase1.md` (lines 51, 57) still references `internal/security/ssrf.go:checkIP()` as a future extraction target, but the extraction to `internal/netutil/` has already been completed. Not caused by this PR, but worth updating since this PR establishes `netutil` as the canonical reference.",
+  "findings": [
+    {
+      "severity": "low",
+      "category": "documentation-staleness",
+      "file": "docs/plans/universal-harness-access-phase1.md",
+      "line": 51,
+      "description": "Pre-existing stale reference: lines 51 and 57 reference 'internal/security/ssrf.go:checkIP()' as a future extraction target, but the extraction to internal/netutil/ (CheckIP, IsInternal) has already been completed. This PR establishes netutil as the canonical reference in AGENTS.md, making the staleness more visible.",
+      "remediation": "Update lines 51 and 57 to note the extraction is complete and reference internal/netutil/ip.go. Since this is a historical planning document, consider adding a completion annotation rather than rewriting.",
+      "actionable": true
+    }
+  ]
+}

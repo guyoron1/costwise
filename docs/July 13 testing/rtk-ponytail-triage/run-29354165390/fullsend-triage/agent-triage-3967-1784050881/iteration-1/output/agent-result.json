@@ -1,0 +1,11 @@
+{
+  "action": "prerequisites",
+  "reasoning": "PR #542 is open and directly closes #535. It adds the exact AGENTS.md guidance proposed in this issue. Per the existing-PR gate constraint, this must be treated as a prerequisite — dispatching a second implementation would create duplicates. The prior triage correctly identified this as a low-severity documentation convention gap with a clear proposed fix. No new information from the /fs-triage re-trigger changes that assessment.",
+  "prerequisites": {
+    "existing": [
+      { "url": "https://github.com/guyoron1/fullsend/pull/542" }
+    ],
+    "create": []
+  },
+  "comment": "<!-- fullsend:triage-agent -->\n## Triage Update\n\nPR #542 is already open and directly addresses this issue — it adds the stale cross-reference guidance to AGENTS.md as proposed. No additional implementation is needed; this issue will close automatically when that PR merges.\n\n### Prior analysis (preserved)\n\n- **Problem:** No AGENTS.md guidance telling authors to update stale \"in progress\" / \"coming soon\" references when implementing a previously-planned feature.\n- **Root cause:** Documentation convention gap — the review agent detected the issue correctly across 7 runs, but had no convention to cite.\n- **Fix:** Add a bullet to AGENTS.md instructing authors to grep for stale status references. PR #542 implements exactly this.\n- **Related:** #530 (backlink guidance for problem docs) is complementary but independent."
+}

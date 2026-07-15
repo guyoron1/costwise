@@ -1,0 +1,12 @@
+{
+  "action": "prerequisites",
+  "reasoning": "Issue #536 describes a 422 self-review failure caused by REVIEW_TOKEN not reaching post-review.sh after PR #2389 removed it from reusable-review.yml. Two open PRs directly fix the root cause at different layers: PR #507 (ready-for-merge) replaces the GITHUB_TOKEN fallback in the CLI, and PR #502 (requires-manual-review) fixes the harness YAML key mismatch that silently dropped REVIEW_TOKEN. Both are still open and unmerged. Prior triage correctly identified these as prerequisites; re-triage confirms no state change. Issues #202 and #349 (which these PRs close) are archived/closed, confirming #536 is the active tracking issue for this problem.",
+  "prerequisites": {
+    "existing": [
+      { "url": "https://github.com/guyoron1/fullsend/pull/507" },
+      { "url": "https://github.com/guyoron1/fullsend/pull/502" }
+    ],
+    "create": []
+  },
+  "comment": "## Triage Summary (re-run)\n\nNo state change since prior triage — both prerequisite PRs remain open:\n\n- **PR #507** (`ready-for-merge`) — Replaces the `GITHUB_TOKEN` fallback with `REVIEW_TOKEN` in the post-review CLI. This is the direct fix for the code path cited in this issue (`postreview.go:65-66`).\n- **PR #502** (`requires-manual-review`) — Fixes the harness YAML key mismatch (`env.runner` → `runner_env`) that caused `REVIEW_TOKEN` to silently never reach post-scripts. This is the upstream root cause — without it, PR #507's fallback would never find `REVIEW_TOKEN` in the environment either.\n\nBoth PRs together resolve the two-layer failure. Once merged, the 422 self-review errors on PRs where the workflow identity matches the PR author should stop.\n\n**Recommended next step:** Merge PR #507 (already approved), then complete review on PR #502. Verify against one of the previously-failing workflow runs."
+}
