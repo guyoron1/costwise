@@ -14,7 +14,7 @@ _INTENT_PATTERNS: list[tuple[str, re.Pattern]] = [
         r"|why does|what\'s the purpose|understand)\b", re.IGNORECASE)),
     ("refactor", re.compile(
         r"\b(refactor|restructure|reorganize|clean up|simplify|extract|decompose"
-        r"|split into|move .+ to|rename)\b", re.IGNORECASE)),
+        r"|split into|move .+ to|rename|redesign|replatform|rearchitect)\b", re.IGNORECASE)),
     ("test", re.compile(
         r"\b(write tests?|add tests?|unit tests?|integration tests?"
         r"|test cases?|coverage|spec|assert)\b"
@@ -30,7 +30,7 @@ _INTENT_PATTERNS: list[tuple[str, re.Pattern]] = [
         r"|solve|work around)\b", re.IGNORECASE)),
     ("generate", re.compile(
         r"\b(write|create|implement|add|generate|build|make|set up|scaffold"
-        r"|new file|new function|new class|new component)\b", re.IGNORECASE)),
+        r"|new file|new function|new class|new component|propose|design)\b", re.IGNORECASE)),
     ("chat", re.compile(
         r"\b(hi|hello|hey|thanks|thank you|ok|okay|yes|no|sure|got it)\b", re.IGNORECASE)),
 ]
@@ -138,6 +138,16 @@ def _detect_intent(messages: list[dict]) -> str:
     return "unknown"
 
 
+def _detect_intent_from_text(text: str) -> str:
+    """Detect task intent directly from prompt text (hook context)."""
+    if not text:
+        return "unknown"
+    for intent, pattern in _INTENT_PATTERNS:
+        if pattern.search(text):
+            return intent
+    return "unknown"
+
+
 def _compute_error_severity(text: str) -> float:
     """Compute graduated error severity (0.0–1.0)."""
     if _ERROR_SEVERITY_CRITICAL.search(text):
@@ -165,7 +175,7 @@ def _detect_ponytail() -> str | None:
 def extract_signals(request_body: dict) -> SignalBundle:
     """Extract classification signals from an LLM API request body.
 
-    Handles both Anthropic and OpenAI request formats.
+    Handles Anthropic request format.
     """
     messages = request_body.get("messages", [])
     tools = request_body.get("tools", [])

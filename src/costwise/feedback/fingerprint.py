@@ -41,6 +41,11 @@ def normalize(text: str) -> str:
 def fingerprint(messages: list[dict]) -> str:
     """Produce a SHA-256 hash from the last user message, normalized."""
     text = extract_user_text(messages)
+    return fingerprint_text(text)
+
+
+def fingerprint_text(text: str) -> str:
+    """Produce a SHA-256 hash from raw text, normalized."""
     normalized = normalize(text)
     return hashlib.sha256(normalized.encode()).hexdigest()
 

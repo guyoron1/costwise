@@ -1,0 +1,10 @@
+{
+  "name": "costwise",
+  "version": "2.0.0",
+  "description": "Intelligent model routing: auto-switches Claude models by task complexity to cut costs.",
+  "author": {
+    "name": "Guy Oron",
+    "url": "https://github.com/guyoron1"
+  },
+  "hooks": "./hooks/hooks.json"
+}

@@ -1,11 +1,11 @@
-"""Retry detector: identifies when a request is a retry of a previously-downgraded request."""
+"""Retry detector: identifies when a prompt is a retry of a previously-downgraded request."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
 
-from costwise.feedback.fingerprint import extract_user_text, fingerprint, normalize
+from costwise.feedback.fingerprint import fingerprint_text, normalize
 from costwise.tracking.store import TrackingStore
 
 _TIER_RANK = {"SIMPLE": 0, "MEDIUM": 1, "COMPLEX": 2}
@@ -34,28 +34,25 @@ class RetryDetector:
         self._window_minutes = window_minutes
         self._similarity_threshold = similarity_threshold
 
-    async def check(
+    def check(
         self,
         session_id: str,
-        messages: list[dict],
+        text: str,
         content_hash: str | None = None,
     ) -> RetryEvent | None:
-        """Check if the current request is a retry of a recently-downgraded request.
-
-        Returns a RetryEvent if a retry is detected, None otherwise.
-        """
+        """Check if the current prompt text is a retry of a recently-downgraded request."""
         if content_hash is None:
-            content_hash = fingerprint(messages)
+            content_hash = fingerprint_text(text)
 
-        recent = await self._store.get_recent_fingerprints(
+        recent = self._store.get_recent_fingerprints(
             session_id, window_minutes=self._window_minutes,
         )
 
         if not recent:
             return None
 
-        current_text = normalize(extract_user_text(messages))
-        current_words = set(current_text.split()) if current_text else set()
+        current_normalized = normalize(text)
+        current_words = set(current_normalized.split()) if current_normalized else set()
 
         best_match: dict | None = None
         best_score = 0.0
@@ -113,4 +110,3 @@ class RetryDetector:
             time_delta_s=time_delta,
             was_downgraded=was_downgraded,
         )
-

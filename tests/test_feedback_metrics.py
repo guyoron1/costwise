@@ -11,9 +11,9 @@ from costwise.tracking.store import TrackingStore
 
 
 @pytest.fixture
-async def store(tmp_path: Path) -> TrackingStore:
+def store(tmp_path: Path) -> TrackingStore:
     s = TrackingStore(tmp_path / "test.db")
-    await s.initialize()
+    s._get_conn()
     return s
 
 
@@ -44,17 +44,17 @@ class TestQualityGrade:
 
 
 class TestFeedbackMetrics:
-    async def test_empty_db(self, store: TrackingStore) -> None:
+    def test_empty_db(self, store: TrackingStore) -> None:
         metrics = FeedbackMetrics(store)
-        summary = await metrics.get_summary()
+        summary = metrics.get_summary()
         assert summary["retry_count"] == 0
         assert summary["retry_rate"] == 0.0
         assert summary["false_downgrade_rate"] == 0.0
         assert summary["quality_grade"] == "A"
 
-    async def test_summary_structure(self, store: TrackingStore) -> None:
+    def test_summary_structure(self, store: TrackingStore) -> None:
         metrics = FeedbackMetrics(store)
-        summary = await metrics.get_summary()
+        summary = metrics.get_summary()
         expected_keys = {
             "retry_rate", "retry_count", "false_downgrade_rate",
             "false_downgrade_count", "total_requests", "total_downgrades",
@@ -63,16 +63,16 @@ class TestFeedbackMetrics:
         }
         assert expected_keys.issubset(set(summary.keys()))
 
-    async def test_current_thresholds_included(self, store: TrackingStore) -> None:
+    def test_current_thresholds_included(self, store: TrackingStore) -> None:
         metrics = FeedbackMetrics(store)
-        summary = await metrics.get_summary(
+        summary = metrics.get_summary(
             current_simple_threshold=0.18,
             current_complex_threshold=0.52,
         )
         assert summary["current_simple_threshold"] == 0.18
         assert summary["current_complex_threshold"] == 0.52
 
-    async def test_window_parameter(self, store: TrackingStore) -> None:
+    def test_window_parameter(self, store: TrackingStore) -> None:
         metrics = FeedbackMetrics(store)
-        summary = await metrics.get_summary(window_minutes=30)
+        summary = metrics.get_summary(window_minutes=30)
         assert summary["window_minutes"] == 30

@@ -13,25 +13,16 @@ CREATE TABLE IF NOT EXISTS routing_decisions (
     cost_usd        REAL,
     saved_usd       REAL,
     latency_ms      REAL,
+    hook_latency_ms REAL,
     classification  TEXT,
     provider        TEXT,
-    endpoint        TEXT    NOT NULL,
+    endpoint        TEXT    NOT NULL DEFAULT 'hook',
     status_code     INTEGER,
     error           TEXT,
-    tokens_pruned   INTEGER,
-    messages_pruned INTEGER,
-    ponytail_mode   TEXT
-);
-
-CREATE TABLE IF NOT EXISTS provider_health (
-    id              INTEGER PRIMARY KEY AUTOINCREMENT,
-    timestamp       TEXT    NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
-    provider        TEXT    NOT NULL,
-    model           TEXT    NOT NULL,
-    latency_ms      REAL,
-    status_code     INTEGER,
-    rate_limited    INTEGER NOT NULL DEFAULT 0,
-    error           TEXT
+    ponytail_mode   TEXT,
+    content_hash    TEXT,
+    request_tier    TEXT,
+    normalized_content TEXT
 );
 
 CREATE TABLE IF NOT EXISTS budget_alerts (
@@ -93,7 +84,6 @@ CREATE INDEX IF NOT EXISTS idx_signal_request ON signal_snapshots(request_id);
 
 CREATE INDEX IF NOT EXISTS idx_routing_timestamp ON routing_decisions(timestamp);
 CREATE INDEX IF NOT EXISTS idx_routing_session ON routing_decisions(session_id);
-CREATE INDEX IF NOT EXISTS idx_health_provider ON provider_health(provider, timestamp);
 CREATE INDEX IF NOT EXISTS idx_retry_session ON retry_events(session_id, timestamp);
 CREATE INDEX IF NOT EXISTS idx_retry_timestamp ON retry_events(timestamp);
 CREATE INDEX IF NOT EXISTS idx_threshold_adj_timestamp ON threshold_adjustments(timestamp);

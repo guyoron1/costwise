@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
-
 import click
 
 from costwise.config.loader import load_config
@@ -90,15 +88,13 @@ def gain(session: str | None, as_json: bool) -> None:
     config = load_config()
     store = TrackingStore(config.tracking.db_path)
 
-    async def _run() -> tuple[dict, list[dict]]:
-        await store.initialize()
-        if session:
-            return {"session_stats": await store.get_session_stats(session)}, []
-        summary = await store.get_gain_summary()
-        ponytail = await store.get_ponytail_summary()
-        return summary, ponytail
+    if session:
+        stats = {"session_stats": store.get_session_stats(session)}
+        ponytail_stats: list[dict] = []
+    else:
+        stats = store.get_gain_summary()
+        ponytail_stats = store.get_ponytail_summary()
 
-    stats, ponytail_stats = asyncio.run(_run())
     store.close()
 
     if as_json:

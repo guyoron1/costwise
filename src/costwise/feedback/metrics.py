@@ -8,10 +8,6 @@ from costwise.tracking.store import TrackingStore
 
 
 def quality_grade(false_downgrade_rate: float) -> str:
-    """Map false-downgrade rate to a letter grade.
-
-    A: <1%, B: <2%, C: <3% (target), D: <5%, F: >=5%
-    """
     if false_downgrade_rate < 0.01:
         return "A"
     if false_downgrade_rate < 0.02:
@@ -27,17 +23,16 @@ class FeedbackMetrics:
     def __init__(self, store: TrackingStore) -> None:
         self._store = store
 
-    async def get_summary(
+    def get_summary(
         self,
         window_minutes: int = 60,
         current_simple_threshold: float | None = None,
         current_complex_threshold: float | None = None,
     ) -> dict[str, Any]:
-        """Get a complete feedback metrics summary."""
-        retry_data = await self._store.get_retry_rate(window_minutes)
-        fd_data = await self._store.get_false_downgrade_rate(window_minutes)
-        history = await self._store.get_threshold_history(limit=10)
-        summary = await self._store.get_feedback_summary()
+        retry_data = self._store.get_retry_rate(window_minutes)
+        fd_data = self._store.get_false_downgrade_rate(window_minutes)
+        history = self._store.get_threshold_history(limit=10)
+        summary = self._store.get_feedback_summary()
 
         fd_rate = fd_data.get("false_downgrade_rate", 0.0)
         grade = quality_grade(fd_rate)

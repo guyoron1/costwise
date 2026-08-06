@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 from dataclasses import dataclass
 
 import click
@@ -222,39 +221,36 @@ def _format_table(results: list[EvalResult]) -> str:
     return "\n".join(lines)
 
 
-async def _load_eval_data(store: TrackingStore, window_hours: int) -> list[EvalRow]:
+def _load_eval_data(store: TrackingStore, window_hours: int) -> list[EvalRow]:
     """Load signal snapshots + routing decisions for the eval window."""
-    def _query() -> list[dict]:
-        conn = store._get_conn()
-        rows = conn.execute(
-            """SELECT
-                rd.id as request_id,
-                rd.tier as actual_tier,
-                rd.request_model,
-                rd.routed_model,
-                rd.prompt_tokens,
-                rd.completion_tokens,
-                rd.cost_usd,
-                rd.saved_usd,
-                s.token_count, s.has_tools, s.tool_count,
-                s.has_code, s.code_block_count,
-                s.conversation_depth, s.has_error_context,
-                s.error_severity, s.has_retry_context,
-                s.image_count, s.intent,
-                s.multi_file_scope, s.referenced_file_count,
-                s.graph_complexity, s.ponytail_mode,
-                CASE WHEN re.id IS NOT NULL THEN 1 ELSE 0 END as was_retried
-            FROM signal_snapshots s
-            JOIN routing_decisions rd ON s.request_id = rd.id
-            LEFT JOIN retry_events re ON rd.id = re.original_request_id
-            WHERE rd.timestamp >= strftime('%Y-%m-%dT%H:%M:%fZ',
-                  datetime('now', ? || ' hours'))
-            ORDER BY rd.id""",
-            (str(-window_hours),),
-        ).fetchall()
-        return [dict(row) for row in rows]
-
-    raw = await asyncio.to_thread(_query)
+    conn = store._get_conn()
+    raw_rows = conn.execute(
+        """SELECT
+            rd.id as request_id,
+            rd.tier as actual_tier,
+            rd.request_model,
+            rd.routed_model,
+            rd.prompt_tokens,
+            rd.completion_tokens,
+            rd.cost_usd,
+            rd.saved_usd,
+            s.token_count, s.has_tools, s.tool_count,
+            s.has_code, s.code_block_count,
+            s.conversation_depth, s.has_error_context,
+            s.error_severity, s.has_retry_context,
+            s.image_count, s.intent,
+            s.multi_file_scope, s.referenced_file_count,
+            s.graph_complexity, s.ponytail_mode,
+            CASE WHEN re.id IS NOT NULL THEN 1 ELSE 0 END as was_retried
+        FROM signal_snapshots s
+        JOIN routing_decisions rd ON s.request_id = rd.id
+        LEFT JOIN retry_events re ON rd.id = re.original_request_id
+        WHERE rd.timestamp >= strftime('%Y-%m-%dT%H:%M:%fZ',
+              datetime('now', ? || ' hours'))
+        ORDER BY rd.id""",
+        (str(-window_hours),),
+    ).fetchall()
+    raw = [dict(row) for row in raw_rows]
     results = []
     for row in raw:
         results.append(EvalRow(
@@ -291,33 +287,28 @@ def eval_cmd(window: str, configs: str, as_json: bool) -> None:
     window_hours = _parse_window(window)
     config_names = [c.strip() for c in configs.split(",")]
 
-    async def _run() -> list[EvalResult]:
-        await store.initialize()
-        rows = await _load_eval_data(store, window_hours)
+    rows = _load_eval_data(store, window_hours)
 
-        if not rows:
-            click.echo(f"No signal data found in the last {window}.")
-            click.echo("Run some requests through the proxy first, then try again.")
-            return []
+    if not rows:
+        click.echo(f"No signal data found in the last {window}.")
+        click.echo("Run some requests through the hooks first, then try again.")
+        store.close()
+        return
 
-        registry = PricingRegistry()
-        results = []
+    registry = PricingRegistry()
+    results = []
 
-        for name in config_names:
-            if name == "current":
-                st = config.routing.simple_threshold
-                ct = config.routing.complex_threshold
-            elif name in _PRESETS:
-                st, ct = _PRESETS[name]
-            else:
-                click.echo(f"Unknown config preset: {name}", err=True)
-                continue
+    for name in config_names:
+        if name == "current":
+            st = config.routing.simple_threshold
+            ct = config.routing.complex_threshold
+        elif name in _PRESETS:
+            st, ct = _PRESETS[name]
+        else:
+            click.echo(f"Unknown config preset: {name}", err=True)
+            continue
 
-            results.append(_run_eval(rows, name, st, ct, registry))
-
-        return results
-
-    results = asyncio.run(_run())
+        results.append(_run_eval(rows, name, st, ct, registry))
     store.close()
 
     if not results:

@@ -31,12 +31,6 @@ _MAX_DRIFT = 0.30
 
 @dataclass
 class WeightLearner:
-    """Adjusts classifier weights based on which signals correlate with retries.
-
-    Positive correlation (signal higher on retried requests) → increase weight.
-    Negative correlation → decrease weight. Bounded by max_drift of default values.
-    """
-
     store: TrackingStore
     classifier_config: ClassifierConfig
     feedback_config: FeedbackConfig | None = None
@@ -65,13 +59,12 @@ class WeightLearner:
         for attr in _SIGNAL_TO_WEIGHT.values():
             self._default_weights[attr] = getattr(self.classifier_config, attr)
 
-    async def maybe_adjust(self) -> bool:
-        """Check correlations and adjust weights if enough time has passed."""
+    def maybe_adjust(self) -> bool:
         now = time.monotonic()
         if now - self._last_adjustment < self._min_adjustment_interval:
             return False
 
-        correlations = await self.store.get_signal_retry_correlations(
+        correlations = self.store.get_signal_retry_correlations(
             window_hours=self._window_hours,
         )
 
@@ -86,7 +79,7 @@ class WeightLearner:
                 continue
 
             default_weight = self._default_weights[attr]
-            corr = correlations[signal] / max_corr  # normalize to [-1.0, 1.0]
+            corr = correlations[signal] / max_corr
 
             max_drift = self._max_drift
             adjustment = corr * max_drift * default_weight

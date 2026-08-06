@@ -16,46 +16,18 @@ def _default_db_path() -> Path:
     return _xdg_data_home() / "costwise" / "costwise.db"
 
 
-class ProviderConfig(BaseModel):
-    name: str
-    api_base: str
-    api_key_env: str = ""
-    enabled: bool = True
-
-
-class VertexConfig(BaseModel):
-    enabled: bool = False
-    project_id: str = ""
-    region: str = "us-east5"
-    model_map: dict[str, str] = Field(default_factory=dict)
-
-    @model_validator(mode="after")
-    def _from_env_and_auto_enable(self) -> VertexConfig:
-        if not self.project_id:
-            self.project_id = os.environ.get("ANTHROPIC_VERTEX_PROJECT_ID", "")
-        env_region = os.environ.get("CLOUD_ML_REGION", "")
-        if env_region:
-            self.region = env_region
-        if not self.enabled and self.project_id and self.region:
-            self.enabled = True
-        return self
-
-
-class ProxyConfig(BaseModel):
-    host: str = "127.0.0.1"
-    port: int = 8788
-    upstream: str = "https://api.anthropic.com"
-    timeout_s: float = 120.0
-    vertex: VertexConfig = Field(default_factory=VertexConfig)
-
-
 class RoutingConfig(BaseModel):
     enabled: bool = True
     simple_threshold: float = 0.20
     complex_threshold: float = 0.55
     min_confidence: float = 0.1
-    enabled_providers: list[str] = Field(default_factory=lambda: ["anthropic", "openai", "google"])
     default_output_ratio: float = 0.3
+    models: dict[str, str] = Field(default_factory=lambda: {
+        "simple": "claude-haiku-4-5",
+        "medium": "claude-sonnet-4-6",
+        "complex": "claude-opus-4-6",
+    })
+    mode: str = "auto"
 
 
 class BudgetConfig(BaseModel):
@@ -68,16 +40,6 @@ class BudgetConfig(BaseModel):
 class TrackingConfig(BaseModel):
     db_path: Path = Field(default_factory=_default_db_path)
     retention_days: int = 90
-
-
-class GraphConfig(BaseModel):
-    enabled: bool = True
-    graph_path: str = "graphify-out/graph.json"
-    relevance_threshold: float = 0.1
-    max_hops: int = 4
-    decay: float = 0.5
-    community_boost: float = 0.2
-    protect_last_n: int = 2
 
 
 class FeedbackConfig(BaseModel):
@@ -100,11 +62,6 @@ class FeedbackConfig(BaseModel):
 
 
 class IntegrationsConfig(BaseModel):
-    graphify_mcp: bool = False
-    graphify_graph_path: str = ""
-    headroom_enabled: bool = True
-    headroom_proxy_chain: bool = False
-    headroom_proxy_url: str = "http://127.0.0.1:8787"
     rtk_enabled: bool = True
     rtk_db_path: str = ""
     ponytail_enabled: bool = True
@@ -113,14 +70,11 @@ class IntegrationsConfig(BaseModel):
 
 
 class CostwiseConfig(BaseModel):
-    proxy: ProxyConfig = Field(default_factory=ProxyConfig)
     routing: RoutingConfig = Field(default_factory=RoutingConfig)
     budget: BudgetConfig = Field(default_factory=BudgetConfig)
     tracking: TrackingConfig = Field(default_factory=TrackingConfig)
-    graph: GraphConfig = Field(default_factory=GraphConfig)
     feedback: FeedbackConfig = Field(default_factory=FeedbackConfig)
     integrations: IntegrationsConfig = Field(default_factory=IntegrationsConfig)
-    providers: list[ProviderConfig] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def _ensure_db_dir(self) -> CostwiseConfig:

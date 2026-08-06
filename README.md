@@ -1,358 +1,242 @@
 # Costwise
 
-**Intelligent model routing, graph-guided context budgeting, and provider arbitrage for AI coding agents.**
+**Cut Claude Code costs 50-90% — automatic model routing, input filtering, and output reduction via Claude Code hooks.**
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://python.org)
-[![Tests](https://img.shields.io/badge/Tests-415_passing-green.svg)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-255_passing-green.svg)](tests/)
 
 ---
 
-## The Problem
+## What It Does
 
-AI coding agents like Claude Code burn through $50-200/day when every request hits a frontier model. But most requests don't *need* Opus — simple file reads, formatting questions, and boilerplate generation work fine on cheaper models. Existing optimization tools focus on input tokens, but **output costs are 2-5x more expensive per token** and go unaddressed.
+Claude Code defaults to Opus for everything. Most prompts don't need it — "list files," "explain this function," even simple bug fixes run fine on Haiku or Sonnet at a fraction of the cost.
 
-## The Solution
+Costwise is a Claude Code plugin that optimizes costs across three layers:
 
-Costwise is a local proxy that sits between your coding agent and the LLM API. It classifies each request by complexity, routes to the cheapest model that can handle it, and prunes irrelevant context — all transparently, with no changes to your workflow.
+| Layer | What | How |
+|-------|------|-----|
+| **Routing** | Sends each prompt to the cheapest model that can handle it | `UserPromptSubmit` hook classifies prompt → switches model |
+| **RTK** | Filters CLI output before it enters context (60-90% input token savings) | `PreToolUse` hook on Bash commands |
+| **Ponytail** | Reduces output verbosity without losing correctness | `SessionStart` hook injects concise-output rules |
+
+No proxy server, no infrastructure. Just hooks.
 
 ```
-┌─────────────┐     ┌──────────────────────────────────┐     ┌──────────────┐
-│ Claude Code  │────>│         Costwise Proxy            │────>│ Anthropic    │
-│ (or any      │     │                                    │     │ OpenAI       │
-│  LLM client) │<────│  Classify -> Route -> Prune -> Track│<────│ Google       │
-└─────────────┘     └──────────────────────────────────┘     └──────────────┘
+You type a prompt
+     │
+     ├─ Costwise routes to haiku/sonnet/opus based on complexity
+     ├─ RTK filters tool output before it hits context
+     └─ Ponytail keeps responses short
+     │
+     ▼
+Same workflow, lower bill
 ```
-
-When combined with the full optimization stack (RTK + Ponytail + Costwise + Headroom), projected savings reach **95-97%** of baseline Opus-only costs.
-
-## Features
-
-- **3-tier complexity classification** — 16 signals (structural + semantic) with 11 adaptive weights map each request to SIMPLE / MEDIUM / COMPLEX
-- **Expected cost optimization** — accounts for retry risk when selecting models, not just base price
-- **Semantic signal enrichment** — intent detection (8 categories), graduated error severity, multi-file scope detection
-- **Soft tier boundaries** — borderline cases compare expected cost across adjacent tiers instead of hard cutoffs
-- **Adaptive weight learning** — signal weights auto-adjust based on which signals actually predict retries
-- **Multi-provider arbitrage** — routes to the cheapest model across Anthropic, OpenAI, and Google that matches the required tier and capabilities
-- **Graph-guided context pruning** — uses your codebase's dependency graph (via Graphify) to score file relevance and prune low-value context
-- **Budget enforcement** — hourly and session spend limits with automatic downgrade when approaching thresholds
-- **Circuit breaker health tracking** — monitors provider latency and error rates, excludes unhealthy providers from routing
-- **Quality feedback loop** — detects retry patterns that indicate false downgrades, auto-tunes classification thresholds and signal weights
-- **Real-time dashboard** — HTMX-powered dashboard with 6 panels: costs, savings, model distribution, budget, requests, feedback
-- **MCP server** — 5 tools for direct integration with Claude Code
-- **CLI** — `proxy`, `dashboard`, `gain`, `doctor`, `wrap`, `mcp` commands
-- **Zero-config start** — sensible defaults, works out of the box with just `costwise proxy`
 
 ## Quick Start
 
-### Install
+### 1. Install
 
 ```bash
-pip install costwise[proxy]
-# or with all features:
-pip install costwise[all]
+cd the_next_big_thing
+pip install -e .
 ```
 
-### Start the proxy
+### 2. Enable the Plugin
+
+The plugin lives at `plugins/costwise/`. Claude Code discovers it automatically when the repo is your working directory. To verify:
 
 ```bash
-costwise proxy
-# Proxy starts on 127.0.0.1:8788
+costwise doctor
+# +-- Costwise Doctor ---------------------------------+
+# |  + Config (defaults)                               |
+# |  + Tracking DB (N records at ~/.local/share/...)   |
+# |  + Plugin (costwise plugin v2.0.0 hook-based)      |
+# |  + RTK (N commands tracked)                        |
+# |  + Ponytail (mode: full)                           |
+# |  5/5 checks passed                                 |
+# +----------------------------------------------------+
 ```
 
-### Point Claude Code at it
+### 3. Use Claude Code Normally
 
-```bash
-costwise wrap claude
-# Auto-configures ~/.claude/settings.json with proxy URL + MCP server + Ponytail hooks
-```
+Routing is automatic. Every prompt gets classified and routed:
 
-Or manually set the environment variable:
-```bash
-export ANTHROPIC_BASE_URL=http://127.0.0.1:8788
-```
+- `"list files in src"` → Haiku (SIMPLE)
+- `"fix the auth bug in login"` → Sonnet (MEDIUM)
+- `"redesign the authentication architecture across all microservices"` → Opus (COMPLEX)
 
-### Check your savings
+Prefix a prompt with `~` to bypass routing and keep the current model.
+
+### 4. Check Savings
 
 ```bash
 costwise gain
-# ╭─ Costwise Gain ──────────────────╮
-# │  Requests:  1,247                │
-# │  Tokens:    2.3M in / 890K out   │
-# │  Cost:      $12.34               │
-# │  Saved:     $87.66 (87.6%)       │
-# │  Period:    2026-06-28 – 06-30   │
-# ╰──────────────────────────────────╯
+# ╭─ Costwise Gain ──────────────────────────────────────╮
+# │  Requests:  166                                      │
+# │  Cost:      $4.52                                    │
+# │  Saved:     $3.90 (46.3%)                            │
+# │  Ponytail:  7 reqs @ full (est. ~40% output savings) │
+# │  Period:    2026-07-01 – 2026-08-05                  │
+# ╰──────────────────────────────────────────────────────╯
 ```
 
-## How It Works
+Or inside Claude Code: `/costwise-gain`
 
-Every request flows through this pipeline:
+## How Routing Works
 
-```
-Request
-  -> Fingerprint + Retry Detection
-  -> Signal Extraction (16 signals)
-  -> Complexity Classification (11 adaptive weights)
-  -> Borderline Resolution (cost-compare adjacent tiers)
-  -> Budget Check (hourly/session limits)
-  -> Expected Cost Optimization (retry-risk-aware model selection)
-  -> Provider Arbitrage (cheapest healthy model)
-  -> Context Pruning (graph-guided, optional)
-  -> Headroom Compression (optional)
-  -> Forward to Provider
-  -> Track (SQLite: decision + signal snapshot)
-  -> Feedback Loop (retry detection, threshold tuning, weight learning)
-```
-
-### Signal Extraction
-
-The classifier examines each request for 16 signals across two categories:
-
-**Structural signals** (original foundation):
-
-| Signal | What it detects |
-|--------|----------------|
-| `has_tools` / `tool_count` | Tool definitions in the request |
-| `token_count` | Total tokens across all messages |
-| `has_code` / `code_block_count` | Code blocks in context |
-| `conversation_depth` | Number of messages (ongoing complex work) |
-| `has_error_context` | Error keywords anywhere |
-| `has_retry_context` | Retry-related keywords |
-| `image_count` | Vision content requiring capable models |
-| `graph_complexity` | File centrality from code dependency graph |
-
-**Semantic signals** (enriched):
-
-| Signal | What it detects |
-|--------|----------------|
-| `intent` | Task intent: generate, refactor, explain, fix, debug, test, review, chat |
-| `error_severity` | Graduated: 0.0=none, 0.3=warning, 0.6=runtime error, 1.0=critical/crash |
-| `multi_file_scope` | References multiple distinct file paths |
-| `referenced_file_count` | How many files are referenced |
-
-### Classification Weights
-
-The 11 weights are applied to signal scores and summed to produce a complexity score (0.0-1.0):
-
-| Weight | Default | Signal | Notes |
-|--------|---------|--------|-------|
-| `w_error` | 0.14 | Error severity | Graduated, not binary |
-| `w_retry` | 0.14 | Retry context | Previous model failed |
-| `w_code_tools_compound` | 0.12 | Code + tools together | Code editing work |
-| `w_intent` | 0.10 | Intent complexity | "chat"=0.0 ... "refactor"=0.7 |
-| `w_tools` | 0.09 | Tool presence | |
-| `w_code` | 0.09 | Code blocks | |
-| `w_graph_complexity` | 0.09 | Graph centrality | High-centrality files = harder |
-| `w_token_count` | 0.07 | Token count | |
-| `w_multi_file` | 0.06 | Multi-file scope | Cross-file work = complex |
-| `w_depth` | 0.05 | Conversation depth | |
-| `w_images` | 0.05 | Image content | |
-
-These weights are **adaptive** — the weight learner adjusts them within +/-30% of defaults based on which signals actually predict retries in your usage.
-
-### Tier Mapping
-
-| Score | Tier | Example Models |
-|-------|------|---------------|
-| < 0.20 | SIMPLE | Haiku 4.5, GPT-4.1-mini, Gemini 2.5 Flash Lite |
-| 0.20 - 0.55 | MEDIUM | Sonnet 4.6, GPT-4.1, Gemini 2.5 Flash |
-| >= 0.55 | COMPLEX | Opus 4.7, GPT-5, Gemini 2.5 Pro |
-
-### Expected Cost Optimization
-
-Rather than picking the cheapest model in a tier, Costwise minimizes **expected total cost** including retry risk:
+The `UserPromptSubmit` hook fires on every prompt:
 
 ```
-expected_cost(model) = base_cost + P(retry) * (base_cost + cheapest_upgrade_cost)
+prompt in (stdin JSON)
+    │
+    ├─ bypass? (starts with ~) → exit 0, no routing
+    │
+    ├─ fingerprint (SHA-256 + normalize)
+    │
+    ├─ retry detection
+    │   └─ query SQLite: same session, similar content in last 5 min?
+    │   └─ if previous request was downgraded → flag as retry
+    │
+    ├─ classify_prompt(text, ponytail_mode, is_retry)
+    │   ├─ intent detection (refactor/debug/fix/generate/explain/chat/...)
+    │   ├─ error severity (critical 1.0 / runtime 0.6 / warning 0.3)
+    │   ├─ complexity keywords (architecture, redesign, migration plan...)
+    │   ├─ code blocks, multi-file scope, prompt length
+    │   └─ ponytail bias (full: -0.03, ultra: -0.06)
+    │
+    ├─ score → tier
+    │   < 0.10 → SIMPLE (haiku)
+    │   < 0.30 → MEDIUM (sonnet)
+    │   ≥ 0.30 → COMPLEX (opus)
+    │
+    ├─ retry bump: if was false-downgrade, restore original tier
+    │
+    ├─ budget check (SQLite: hourly + session spend)
+    │   ├─ under limit → allow
+    │   ├─ near limit → warn (stderr)
+    │   ├─ over + auto_downgrade → force lower tier
+    │   └─ over → block
+    │
+    ├─ same model already? → exit 0
+    │
+    ├─ write ~/.claude/settings.json (model + effortLevel)
+    ├─ record decision to SQLite
+    └─ exit 2 (prompt re-sent with new model)
 ```
 
-A $0.10/MTok model with 15% retry probability costs more in expectation than a $0.30/MTok model with 2% retry probability — because retries waste the original attempt plus require a more expensive model.
+Sub-agent routing works via the `PreToolUse` hook — when Claude spawns an Agent or Task, the hook classifies the sub-agent's prompt and injects the appropriate model.
 
-### Borderline Handling
+## Classification Signals
 
-Requests scoring within +/-0.05 of a tier threshold get special treatment: instead of a hard cutoff, Costwise compares the expected total cost for both adjacent tiers and picks whichever is cheaper. This prevents oscillation at boundaries.
+| Signal | Weight | What it detects |
+|--------|--------|----------------|
+| `intent` | 0.30 | Task type: chat=0, explain=0.15, fix=0.6, debug=0.7, refactor=0.8 |
+| `retry` | 0.15 | Retry keywords or flagged by detector |
+| `error_severity` | 0.14 | Graduated: warning=0.3, runtime=0.6, critical=1.0 |
+| `code` | 0.11 | Code blocks in prompt |
+| `complexity_kw` | 0.10 | Architecture, redesign, migration plan, tradeoff... |
+| `multi_file` | 0.09 | References multiple file paths |
+| `length` | 0.06 | Prompt length (short=simple, long=complex) |
+| `error_kw` | 0.05 | Error-related keywords |
 
-### Adaptive Weight Learning
+Ponytail bias reduces the score when output reduction is active (cheaper models are more viable when output costs are already cut).
 
-Every request's signal values are stored alongside its routing outcome. Periodically (hourly, after 100+ requests), the weight learner computes correlations: `mean(signal | retry) - mean(signal | no retry)`. Signals that predict retries get their weight increased; signals that anti-predict retries get decreased. Bounded to +/-30% of defaults to prevent drift.
+## Feedback Loop
 
-### Auto-Tuning
+Costwise learns from its mistakes:
 
-The feedback loop watches for retry patterns — when a cheaper model produces a response that gets immediately retried, that's a **false downgrade**. The tuner nudges the classification thresholds to reduce these over time, targeting a < 3% false downgrade rate.
+1. **Retry detection** — if you retry a prompt that was downgraded, that's a false downgrade
+2. **Tier bump** — retried prompts get routed to at least the original tier
+3. **Threshold tuning** — the classifier auto-adjusts thresholds to keep false-downgrade rate under 3%
+4. **Bounded** — max 5 nudges/hour, min 20 requests before any tuning, weights bounded to prevent collapse
 
-### Model Pricing
+## Budget Enforcement
 
-11 models across 3 providers (prices in USD per million tokens):
+Set spend limits in `costwise.toml`:
 
-| Model | Tier | Input | Output | Provider |
-|-------|------|-------|--------|----------|
-| claude-opus-4-7 | COMPLEX | $5.00 | $25.00 | Anthropic |
-| claude-sonnet-4-6 | MEDIUM | $3.00 | $15.00 | Anthropic |
-| claude-haiku-4-5 | SIMPLE | $1.00 | $5.00 | Anthropic |
-| gpt-5 | COMPLEX | $1.25 | $10.00 | OpenAI |
-| gpt-4.1 | MEDIUM | $2.00 | $8.00 | OpenAI |
-| gpt-4.1-mini | SIMPLE | $0.40 | $1.60 | OpenAI |
-| gpt-4.1-nano | SIMPLE | $0.10 | $0.40 | OpenAI |
-| gemini-2.5-pro | COMPLEX | $1.25 | $10.00 | Google |
-| gemini-2.5-flash | MEDIUM | $0.30 | $2.50 | Google |
-| gemini-2.5-flash-lite | SIMPLE | $0.10 | $0.40 | Google |
-
-The cheapest SIMPLE model is **250x cheaper** per output token than Opus.
-
-## Dashboard
-
-Start the dashboard to monitor cost optimization in real time:
-
-```bash
-costwise dashboard
-# Opens at http://127.0.0.1:8789
+```toml
+[costwise.budget]
+max_hourly_usd = 5.0
+max_session_usd = 20.0
+auto_downgrade = true        # downgrade tier when over budget (vs. block)
+warning_threshold_pct = 80   # warn at 80% of limit
 ```
 
-**6 panels**, auto-refreshing via HTMX:
-
-| Panel | Shows |
-|-------|-------|
-| Costs | Hourly spend chart (SVG) |
-| Savings | Cumulative savings over time |
-| Models | Distribution across models (pie chart) |
-| Budget | Current spend vs. limits, warnings |
-| Requests | Recent routing decisions with tier/model/cost |
-| Feedback | Retry rate, false downgrade rate, quality grade (A-F) |
-
-## MCP Tools
-
-Register Costwise as an MCP server in Claude Code for direct access to routing and stats:
-
-```bash
-costwise wrap claude --mcp
-```
-
-| Tool | Description |
-|------|-------------|
-| `costwise_route` | Classify a prompt and get the recommended model with cost estimate |
-| `costwise_budget` | Graph-guided context budget — rank files by relevance, suggest what to prune |
-| `costwise_stats` | Session cost, savings, and model distribution |
-| `costwise_gain` | Cumulative savings summary across all optimization layers |
-| `costwise_feedback` | Routing quality metrics — retry rate, false downgrades, quality grade |
-
-## CLI Commands
-
-| Command | Description |
-|---------|-------------|
-| `costwise proxy` | Start the routing proxy (default: 127.0.0.1:8788) |
-| `costwise dashboard` | Start the cost dashboard (default: 127.0.0.1:8789) |
-| `costwise gain` | Show token usage and cost savings summary |
-| `costwise doctor` | Health checks for all integration points (9 checks) |
-| `costwise wrap claude` | Auto-configure Claude Code to use proxy + MCP + Ponytail |
-| `costwise mcp` | Start the MCP server (stdio transport) |
-| `costwise setup` | First-time setup wizard |
+Budget is tracked per-request in SQLite using estimated costs ($0.007/simple, $0.06/medium, $0.175/complex).
 
 ## Configuration
 
-Copy the example config and customize:
-
-```bash
-cp costwise.example.toml costwise.toml
-```
-
-Costwise looks for config in this order:
+Costwise looks for config in order:
 1. `./costwise.toml`
 2. `~/.config/costwise/costwise.toml`
-3. Built-in defaults
-
-See [`costwise.example.toml`](costwise.example.toml) for all options with comments.
-
-### Key Config Sections
+3. Built-in defaults (works out of the box)
 
 ```toml
-[costwise.proxy]          # Host, port, upstream URL, timeout
-[costwise.proxy.vertex]   # Vertex AI: project_id, region (auto-detects env vars)
-[costwise.routing]        # Thresholds, enabled providers, confidence
-[costwise.budget]         # Hourly/session limits, auto-downgrade
-[costwise.tracking]       # SQLite DB path, retention
-[costwise.graph]          # Graph path, relevance threshold, BFS hops
-[costwise.feedback]       # Auto-tune, nudge step, target rates
-[costwise.integrations]   # RTK, Ponytail, Headroom, Graphify toggles
-[[costwise.providers]]    # Multi-provider config (name, API base, key)
+[costwise.routing]
+mode = "auto"                  # "auto" (switch model) or "advisory" (log only)
+
+[costwise.routing.models]
+simple = "claude-haiku-4-5"
+medium = "claude-sonnet-4-6"
+complex = "claude-opus-4-6"
+
+[costwise.budget]
+max_hourly_usd = 5.0
+max_session_usd = 20.0
+
+[costwise.tracking]
+db_path = "~/.local/share/costwise/costwise.db"
+retention_days = 90
+
+[costwise.feedback]
+auto_tune = true
+similarity_threshold = 0.7    # Jaccard threshold for retry detection
 ```
 
-## Integration with the Optimization Stack
+## CLI
 
-Costwise is the routing layer in a 4-tool optimization stack:
+| Command | Description |
+|---------|-------------|
+| `costwise gain` | Savings summary (routing + RTK + Ponytail) |
+| `costwise gain --json-output` | Machine-readable savings data |
+| `costwise doctor` | Health checks (config, DB, plugin, RTK, Ponytail) |
 
-```
-┌──────────┐   ┌──────────┐   ┌──────────┐   ┌──────────┐
-│   RTK    │   │ Ponytail │   │ Costwise │   │ Headroom │
-│ (input)  │   │ (output) │   │ (routing)│   │ (compress│
-│          │   │          │   │          │   │          │
-│ Filters  │   │ Shapes   │   │ Routes   │   │ Compresses│
-│ CLI      │   │ output   │   │ requests │   │ messages │
-│ output   │   │ behavior │   │ to cheap │   │ before   │
-│ before   │   │ to reduce│   │ models   │   │ they hit │
-│ context  │   │ tokens   │   │          │   │ the API  │
-└──────────┘   └──────────┘   └──────────┘   └──────────┘
-```
-
-| Tool | What it optimizes | Enable in Costwise |
-|------|-------------------|--------------------|
-| **RTK** | Input tokens — filters CLI output (git log, test runs) before it enters context | `costwise.integrations.rtk_enabled = true` |
-| **Ponytail** | Output tokens — shapes LLM behavior to produce shorter responses | `costwise.integrations.ponytail_enabled = true` |
-| **Costwise** | Routing — sends requests to the cheapest adequate model | Core (always on) |
-| **Headroom** | Compression — token-level message compression before API call | `costwise.integrations.headroom_enabled = true` |
-| **Graphify** | Context — provides the code dependency graph for relevance scoring | `costwise.integrations.graphify_mcp = true` |
-
-## Architecture
+## Project Structure
 
 ```
-src/costwise/
-├── core/          # Models, classifier, router, arbitrage, pricing, budget, health, expected cost
-├── proxy/         # FastAPI proxy server, request translator, Vertex AI adapter
-├── graph/         # Code graph loader, BFS relevance scorer, context pruner, cache
-├── feedback/      # Retry detector, fingerprinting, metrics, auto-tuner, adaptive weight learner
-├── dashboard/     # HTMX app, SVG chart generator, data queries
-├── mcp/           # MCP server (5 tools, stdio transport)
-├── integrations/  # RTK, Ponytail, Headroom, Graphify, LiteLLM adapters
-├── tracking/      # SQLite store (routing decisions, signal snapshots, retry events), schema
-├── config/        # TOML loader, Pydantic schema
-└── cli/           # Click CLI (proxy, dashboard, gain, doctor, wrap, mcp, setup)
+the_next_big_thing/
+├── src/costwise/                    # Python package
+│   ├── core/                        # Classifier, signals, models, pricing, budget
+│   ├── feedback/                    # Retry detector, fingerprinting, auto-tuner
+│   ├── tracking/                    # SQLite store (routing decisions, retries, budget)
+│   ├── integrations/                # RTK + Ponytail readers
+│   ├── config/                      # TOML loader + Pydantic schema
+│   └── cli/                         # gain, doctor commands
+│
+├── plugins/costwise/                # Claude Code plugin
+│   ├── .claude-plugin/plugin.json   # Plugin manifest
+│   ├── hooks/
+│   │   ├── hooks.json               # Hook registration
+│   │   ├── session_start.py         # Emit routing rules + init
+│   │   ├── user_prompt.py           # Classify → route → track
+│   │   ├── pre_tool_use.py          # Route sub-agent spawns
+│   │   └── hookio.py                # Hook I/O utilities
+│   └── skills/costwise/gain.md      # /costwise-gain skill
+│
+└── tests/                           # 255 tests
 ```
 
-**Data flow:**
+## Model Pricing
 
-```
-Request
-  -> proxy/server.py (intercept)
-  -> core/signals.py (extract 16 signals)
-  -> core/classifier.py (11 adaptive weights -> tier)
-  -> core/budget.py (check limits)
-  -> core/expected_cost.py (retry-risk-aware cost)
-  -> core/arbitrage.py (cheapest healthy model)
-  -> core/health.py (circuit breaker)
-  -> graph/pruner.py (context pruning, optional)
-  -> upstream API
-  -> tracking/store.py (record decision + signal snapshot)
-  -> feedback/detector.py (retry detection)
-  -> feedback/tuner.py (threshold adjustment)
-  -> feedback/weight_learner.py (adaptive weight adjustment)
-```
+| Model | Tier | Input $/MTok | Output $/MTok |
+|-------|------|-------------|---------------|
+| claude-opus-4-7 | COMPLEX | $5.00 | $25.00 |
+| claude-opus-4-6 | COMPLEX | $5.00 | $25.00 |
+| claude-sonnet-4-6 | MEDIUM | $3.00 | $15.00 |
+| claude-haiku-4-5 | SIMPLE | $1.00 | $5.00 |
 
-### Database Schema
-
-SQLite with 6 tables:
-
-| Table | Purpose |
-|-------|---------|
-| `routing_decisions` | Every routing decision with model, tier, cost, latency |
-| `signal_snapshots` | Signal values for each request (feeds weight learner) |
-| `retry_events` | Detected retries with original/retry request linkage |
-| `threshold_adjustments` | History of auto-tuned threshold changes |
-| `provider_health` | Provider latency, errors, rate limits |
-| `budget_alerts` | Budget warnings and actions taken |
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for development setup, testing, and PR guidelines.
+Haiku output tokens are **5x cheaper** than Opus. Routing simple prompts to Haiku saves $20/MTok on output alone.
 
 ## License
 

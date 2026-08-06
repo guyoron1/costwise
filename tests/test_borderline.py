@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 from costwise.core.classifier import ClassificationResult, ClassifierConfig, classify
-from costwise.core.models import ModelInfo, SignalBundle, Tier
-from costwise.core.pricing import PricingRegistry
-from costwise.core.router import Router, RouterConfig
+from costwise.core.models import SignalBundle, Tier
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -84,26 +82,6 @@ def _signals_with_score_near(
 
     return SignalBundle(**kwargs)
 
-
-def _model(name: str, tier: Tier, input_cost: float, output_cost: float) -> ModelInfo:
-    return ModelInfo(
-        name=name,
-        provider="test",
-        tier=tier,
-        input_cost_per_mtok=input_cost,
-        output_cost_per_mtok=output_cost,
-    )
-
-
-def _test_registry() -> PricingRegistry:
-    """Registry with controlled prices for borderline testing."""
-    return PricingRegistry([
-        _model("cheap-simple", Tier.SIMPLE, 0.10, 0.40),
-        _model("mid-simple", Tier.SIMPLE, 0.40, 1.60),
-        _model("cheap-medium", Tier.MEDIUM, 0.30, 2.50),
-        _model("mid-medium", Tier.MEDIUM, 2.00, 8.00),
-        _model("cheap-complex", Tier.COMPLEX, 1.25, 10.00),
-    ])
 
 
 # ---------------------------------------------------------------------------
@@ -244,110 +222,12 @@ class TestBorderlineDetection:
 
 
 # ---------------------------------------------------------------------------
-# Test: Router borderline cost comparison
-# ---------------------------------------------------------------------------
-
-class TestBorderlineCostComparison:
-
-    def test_borderline_with_high_retry_uses_expected_cost(self):
-        """When a borderline SIMPLE request has high retry rate,
-        the router should consider MEDIUM models via expected cost comparison."""
-        registry = _test_registry()
-        cfg = ClassifierConfig(boundary_zone=0.05)
-        router = Router(
-            registry=registry,
-            config=RouterConfig(classifier=cfg),
-        )
-
-        # Craft signals near SIMPLE/MEDIUM boundary
-        signals = _signals_with_score_near(0.17, cfg)
-        result = classify(signals, cfg)
-
-        # Only proceed if we actually got a borderline result
-        if result.is_borderline and result.tier == Tier.SIMPLE:
-            body = {
-                "model": "cheap-complex",
-                "messages": [{"role": "user", "content": "x" * max(signals.token_count, 100)}],
-            }
-            decision = router.route(
-                body,
-                retry_rates={"SIMPLE": 0.30, "MEDIUM": 0.02, "COMPLEX": 0.01},
-            )
-            assert decision.routed_model is not None
-
-    def test_borderline_keeps_tier_with_low_retry(self):
-        """With very low retry rates, borderline logic shouldn't change the tier."""
-        registry = _test_registry()
-        cfg = ClassifierConfig(boundary_zone=0.05)
-        router = Router(
-            registry=registry,
-            config=RouterConfig(classifier=cfg),
-        )
-        signals = _signals_with_score_near(0.17, cfg)
-
-        body = {
-            "model": "cheap-complex",
-            "messages": [{"role": "user", "content": "x" * max(signals.token_count, 100)}],
-        }
-        decision = router.route(
-            body,
-            retry_rates={"SIMPLE": 0.01, "MEDIUM": 0.01, "COMPLEX": 0.01},
-        )
-        assert decision.routed_model is not None
-
-    def test_no_borderline_comparison_without_retry_rates(self):
-        """Without retry_rates, borderline logic is skipped."""
-        registry = _test_registry()
-        cfg = ClassifierConfig(boundary_zone=0.05)
-        router = Router(
-            registry=registry,
-            config=RouterConfig(classifier=cfg),
-        )
-        signals = _signals_with_score_near(0.17, cfg)
-        body = {
-            "model": "cheap-complex",
-            "messages": [{"role": "user", "content": "x" * max(signals.token_count, 100)}],
-        }
-        decision = router.route(body, retry_rates=None)
-        assert decision.routed_model is not None
-
-    def test_borderline_comparison_picks_lower_expected_cost(self):
-        """Directly verify: when alt tier has lower expected cost, it wins."""
-        from costwise.core.expected_cost import expected_total_cost
-
-        registry = _test_registry()
-
-        # SIMPLE cheapest model: cheap-simple ($0.10/$0.40)
-        simple_model = registry.get("cheap-simple")
-        # MEDIUM cheapest model: cheap-medium ($0.30/$2.50)
-        medium_model = registry.get("cheap-medium")
-        assert simple_model is not None and medium_model is not None
-
-        input_tokens, output_tokens = 1000, 300
-        retry_prob = 0.25
-
-        simple_expected = expected_total_cost(
-            simple_model, input_tokens, output_tokens, retry_prob, registry,
-        )
-        medium_expected = expected_total_cost(
-            medium_model, input_tokens, output_tokens, retry_prob, registry,
-        )
-
-        # With 25% retry probability, SIMPLE model's expected cost includes
-        # the penalty of upgrading to MEDIUM on retry. Verify both produce
-        # valid costs.
-        assert simple_expected > 0
-        assert medium_expected > 0
-
-
-# ---------------------------------------------------------------------------
-# Test: Non-borderline pass-through
+# Test: Non-borderline pass-through (classifier only)
 # ---------------------------------------------------------------------------
 
 class TestNonBorderlinePassthrough:
 
     def test_clear_simple_not_affected(self):
-        """A clearly SIMPLE request shouldn't trigger borderline logic."""
         cfg = ClassifierConfig(boundary_zone=0.05)
         signals = _signals_with_score_near(0.05, cfg)
         result = classify(signals, cfg)
@@ -355,32 +235,8 @@ class TestNonBorderlinePassthrough:
         assert not result.is_borderline
 
     def test_clear_medium_not_affected(self):
-        """A clearly MEDIUM request shouldn't trigger borderline logic."""
         cfg = ClassifierConfig(boundary_zone=0.05)
         signals = _signals_with_score_near(0.38, cfg)
         result = classify(signals, cfg)
         assert result.tier == Tier.MEDIUM
         assert not result.is_borderline
-
-    def test_routing_unchanged_for_non_borderline(self):
-        """Non-borderline requests route to the same tier regardless of retry_rates."""
-        registry = _test_registry()
-        cfg = ClassifierConfig(boundary_zone=0.05)
-        router = Router(
-            registry=registry,
-            config=RouterConfig(classifier=cfg),
-        )
-
-        signals = _signals_with_score_near(0.38, cfg)
-        body = {
-            "model": "cheap-complex",
-            "messages": [{"role": "user", "content": "x" * max(signals.token_count, 100)}],
-        }
-
-        decision_no_rates = router.route(body)
-        decision_with_rates = router.route(
-            body,
-            retry_rates={"SIMPLE": 0.30, "MEDIUM": 0.30, "COMPLEX": 0.30},
-        )
-
-        assert decision_no_rates.tier == decision_with_rates.tier

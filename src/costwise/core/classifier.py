@@ -2,13 +2,32 @@
 
 Produces a complexity score from 0.0 (trivial) to 1.0 (maximum complexity),
 then maps to SIMPLE / MEDIUM / COMPLEX via configurable thresholds.
+
+classify() — full classifier for proxy context (request body with all signals)
+classify_prompt() — text-only classifier for hook context (prompt text only)
 """
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from costwise.core.models import SignalBundle, Tier
+
+_COMPLEXITY_KEYWORDS = re.compile(
+    r"\b(architect(?:ure)?|design pattern|migration plan|restructure"
+    r"|tradeoff|trade-off|strategy|strategic|across all|entire codebase"
+    r"|multi-system|company-wide|redesign|replatform|monolith|microservice"
+    r"|deep dive|propose .{0,30}(?:approach|plan|strategy))\b",
+    re.IGNORECASE,
+)
+
+# ponytail: tighter than signals._RETRY_KEYWORDS — "wrong" and "fix this" are too broad for prompt-level classification
+_PROMPT_RETRY_RE = re.compile(
+    r"\b(retry|re-?try|try again|one more time|that didn'?t work"
+    r"|still broken|same error|still failing|didn'?t help)\b",
+    re.IGNORECASE,
+)
 
 
 @dataclass
@@ -65,6 +84,19 @@ class ClassificationResult:
         top_signals = sorted(self.breakdown.items(), key=lambda x: abs(x[1]), reverse=True)[:3]
         parts = [f"{k}={v:+.2f}" for k, v in top_signals if abs(v) > 0.01]
         return f"{self.tier.value} (score={self.score:.2f}): {', '.join(parts)}"
+
+
+_INTENT_COMPLEXITY = {
+    "chat": 0.0,
+    "explain": 0.15,
+    "review": 0.3,
+    "test": 0.4,
+    "fix": 0.6,
+    "debug": 0.7,
+    "generate": 0.6,
+    "refactor": 0.8,
+    "unknown": 0.15,
+}
 
 
 def classify(signals: SignalBundle, config: ClassifierConfig | None = None) -> ClassificationResult:
@@ -127,17 +159,6 @@ def classify(signals: SignalBundle, config: ClassifierConfig | None = None) -> C
     breakdown["graph"] = signals.graph_complexity * cfg.w_graph_complexity
 
     # Intent complexity bias (Phase 2)
-    _INTENT_COMPLEXITY = {
-        "chat": 0.0,
-        "explain": 0.1,
-        "review": 0.2,
-        "test": 0.3,
-        "fix": 0.5,
-        "debug": 0.55,
-        "generate": 0.6,
-        "refactor": 0.7,
-        "unknown": 0.35,
-    }
     intent_score = _INTENT_COMPLEXITY.get(signals.intent, 0.35)
     breakdown["intent"] = intent_score * cfg.w_intent
 
@@ -215,4 +236,116 @@ def classify(signals: SignalBundle, config: ClassifierConfig | None = None) -> C
         breakdown=breakdown,
         is_borderline=is_borderline,
         borderline_alternative_tier=borderline_alt,
+    )
+
+
+# --- Text-only classifier for hook context ---
+
+# ponytail: intent is the dominant signal in text-only context; feedback loop auto-tunes thresholds
+_PROMPT_WEIGHTS = {
+    "intent": 0.30,
+    "error_severity": 0.14,
+    "retry": 0.15,
+    "code": 0.11,
+    "multi_file": 0.09,
+    "length": 0.06,
+    "error_kw": 0.05,
+    "complexity_kw": 0.10,
+}
+
+_PROMPT_SIMPLE_THRESHOLD = 0.10
+_PROMPT_COMPLEX_THRESHOLD = 0.30
+
+
+def classify_prompt(
+    text: str,
+    ponytail_mode: str | None = None,
+    is_retry: bool = False,
+    simple_threshold: float = _PROMPT_SIMPLE_THRESHOLD,
+    complex_threshold: float = _PROMPT_COMPLEX_THRESHOLD,
+) -> ClassificationResult:
+    """Text-only classifier for hook context. No request body access."""
+    from costwise.core.signals import (
+        _CODE_PATTERN,
+        _ERROR_KEYWORDS,
+        _compute_error_severity,
+        _detect_file_scope,
+        _detect_intent_from_text,
+    )
+
+    w = _PROMPT_WEIGHTS
+    breakdown: dict[str, float] = {}
+
+    intent = _detect_intent_from_text(text)
+    intent_score = _INTENT_COMPLEXITY.get(intent, 0.35)
+    breakdown["intent"] = intent_score * w["intent"]
+
+    breakdown["error_severity"] = _compute_error_severity(text) * w["error_severity"]
+
+    has_retry = bool(_PROMPT_RETRY_RE.search(text)) or is_retry
+    breakdown["retry"] = (1.0 if has_retry else 0.0) * w["retry"]
+
+    code_matches = _CODE_PATTERN.findall(text)
+    has_code = bool(code_matches)
+    code_score = min(1.0, 0.4 + len(code_matches) * 0.15) if has_code else 0.0
+    breakdown["code"] = code_score * w["code"]
+
+    multi_file, file_count = _detect_file_scope(text)
+    mf_score = min(1.0, 0.5 + file_count * 0.1) if multi_file else 0.0
+    breakdown["multi_file"] = mf_score * w["multi_file"]
+
+    prompt_len = len(text)
+    if prompt_len < 50:
+        length_score = 0.0
+    elif prompt_len > 500:
+        length_score = 1.0
+    else:
+        length_score = (prompt_len - 50) / 450
+    breakdown["length"] = length_score * w["length"]
+
+    has_error = bool(_ERROR_KEYWORDS.search(text))
+    breakdown["error_kw"] = (0.5 if has_error else 0.0) * w["error_kw"]
+
+    complexity_hits = len(_COMPLEXITY_KEYWORDS.findall(text))
+    ckw_score = min(1.0, complexity_hits * 0.4) if complexity_hits else 0.0
+    breakdown["complexity_kw"] = ckw_score * w["complexity_kw"]
+
+    raw_score = sum(breakdown.values())
+
+    ponytail_bias = 0.0
+    if ponytail_mode == "ultra":
+        ponytail_bias = -0.06
+    elif ponytail_mode == "full":
+        ponytail_bias = -0.03
+    elif ponytail_mode == "lite":
+        ponytail_bias = -0.01
+    breakdown["ponytail"] = ponytail_bias
+
+    score = max(0.0, min(1.0, raw_score + ponytail_bias))
+
+    if score < simple_threshold:
+        tier = Tier.SIMPLE
+    elif score < complex_threshold:
+        tier = Tier.MEDIUM
+    else:
+        tier = Tier.COMPLEX
+
+    if tier == Tier.SIMPLE:
+        distance = simple_threshold - score
+        confidence = min(1.0, distance / simple_threshold) if simple_threshold > 0 else 1.0
+    elif tier == Tier.COMPLEX:
+        distance = score - complex_threshold
+        max_distance = 1.0 - complex_threshold
+        confidence = min(1.0, distance / max_distance) if max_distance > 0 else 1.0
+    else:
+        mid = (simple_threshold + complex_threshold) / 2
+        half_range = (complex_threshold - simple_threshold) / 2
+        distance = half_range - abs(score - mid)
+        confidence = min(1.0, distance / half_range) if half_range > 0 else 1.0
+
+    return ClassificationResult(
+        tier=tier,
+        score=score,
+        confidence=max(0.0, confidence),
+        breakdown=breakdown,
     )
