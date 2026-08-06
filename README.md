@@ -4,7 +4,7 @@
 
 [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://python.org)
-[![Tests](https://img.shields.io/badge/Tests-255_passing-green.svg)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-passing-green.svg)](tests/)
 
 ---
 
@@ -224,7 +224,7 @@ the_next_big_thing/
 │   │   └── hookio.py                # Hook I/O utilities
 │   └── skills/costwise/gain.md      # /costwise-gain skill
 │
-└── tests/                           # 255 tests
+└── tests/                           # Test suite
 ```
 
 ## Model Pricing
@@ -237,6 +237,10 @@ the_next_big_thing/
 | claude-haiku-4-5 | SIMPLE | $1.00 | $5.00 |
 
 Haiku output tokens are **5x cheaper** than Opus. Routing simple prompts to Haiku saves $20/MTok on output alone.
+
+## Acknowledgments
+
+Model routing approach inspired by [claude-model-router-hook](https://github.com/tzachbon/claude-model-router-hook) by [@tzachbon](https://github.com/tzachbon).
 
 ## License
 
