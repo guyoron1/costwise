@@ -22,7 +22,8 @@ _COMPLEXITY_KEYWORDS = re.compile(
     re.IGNORECASE,
 )
 
-# ponytail: tighter than signals._RETRY_KEYWORDS — "wrong" and "fix this" are too broad for prompt-level classification
+# ponytail: tighter than signals._RETRY_KEYWORDS
+# "wrong" and "fix this" are too broad for prompt-level classification
 _PROMPT_RETRY_RE = re.compile(
     r"\b(retry|re-?try|try again|one more time|that didn'?t work"
     r"|still broken|same error|still failing|didn'?t help)\b",

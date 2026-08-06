@@ -50,7 +50,8 @@ def _check_db() -> CheckResult:
 
 def _check_plugin() -> CheckResult:
     # Check hook-based architecture: .claude-plugin/plugin.json relative to package
-    plugin_json = Path(__file__).resolve().parents[3] / "plugins" / "costwise" / ".claude-plugin" / "plugin.json"
+    plugin_dir = Path(__file__).resolve().parents[3] / "plugins" / "costwise"
+    plugin_json = plugin_dir / ".claude-plugin" / "plugin.json"
     if plugin_json.exists():
         try:
             meta = json.loads(plugin_json.read_text())
