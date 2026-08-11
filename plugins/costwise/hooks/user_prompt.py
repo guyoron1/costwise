@@ -18,9 +18,9 @@ from costwise.core.classifier import classify_prompt  # noqa: E402
 from costwise.core.models import Tier  # noqa: E402
 
 TIER_MODELS = {
-    Tier.SIMPLE: "claude-haiku-4-5",
-    Tier.MEDIUM: "claude-sonnet-4-6",
-    Tier.COMPLEX: "claude-opus-4-6",
+    Tier.SIMPLE: "haiku",
+    Tier.MEDIUM: "sonnet",
+    Tier.COMPLEX: "opus",
 }
 
 TIER_EFFORT = {
