@@ -4,9 +4,9 @@ set -e
 echo "Costwise — installing everything"
 echo ""
 
-# Install costwise with all Python extras
-echo "Installing costwise + Python extras (Graphify, Headroom)..."
-pip install -e ".[all]" -q
+# Install costwise
+echo "Installing costwise..."
+pip install -e . -q
 echo "  ✓ Done"
 
 # Install RTK

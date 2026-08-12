@@ -1,25 +1,10 @@
-# Costwise config — Vertex AI mode
-# Vertex auto-enabled via env vars (ANTHROPIC_VERTEX_PROJECT_ID, CLOUD_ML_REGION)
-
-[costwise.proxy]
-host = "127.0.0.1"
-port = 8788
-
-[costwise.proxy.vertex]
-model_map = { "claude-opus-4-8" = "claude-opus-4-6", "claude-opus-4-7" = "claude-opus-4-6" }
+# Costwise config
 
 [costwise.routing]
 enabled = true
-enabled_providers = ["anthropic"]  # start with Anthropic-only via Vertex
-# Claude Code baseline: tools+code+error context push scores to ~0.80,
-# so raise thresholds to avoid classifying everything as COMPLEX
 simple_threshold = 0.35
 complex_threshold = 0.85
 
-[costwise.graph]
-enabled = false  # enable once Graphify graph is available
-
 [costwise.integrations]
-headroom_enabled = false
 rtk_enabled = false
 ponytail_enabled = false

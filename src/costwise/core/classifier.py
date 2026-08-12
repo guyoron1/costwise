@@ -3,7 +3,7 @@
 Produces a complexity score from 0.0 (trivial) to 1.0 (maximum complexity),
 then maps to SIMPLE / MEDIUM / COMPLEX via configurable thresholds.
 
-classify() — full classifier for proxy context (request body with all signals)
+classify() — full classifier (request body with all signals)
 classify_prompt() — text-only classifier for hook context (prompt text only)
 """
 

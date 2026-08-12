@@ -238,10 +238,6 @@ the_next_big_thing/
 
 Haiku output tokens are **5x cheaper** than Opus. Routing simple prompts to Haiku saves $20/MTok on output alone.
 
-## Acknowledgments
-
-Model routing approach inspired by [claude-model-router-hook](https://github.com/tzachbon/claude-model-router-hook) by [@tzachbon](https://github.com/tzachbon).
-
 ## License
 
 [Apache 2.0](LICENSE)
