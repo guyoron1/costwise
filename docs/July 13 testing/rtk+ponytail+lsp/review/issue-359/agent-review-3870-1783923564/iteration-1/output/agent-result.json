@@ -1,7 +1,0 @@
-{
-  "action": "approve",
-  "pr_number": 439,
-  "repo": "guyoron1/fullsend",
-  "head_sha": "d0511068d3f4b644df12677515c32cc2694804d5",
-  "body": "<!-- **Head SHA:** d0511068d3f4b644df12677515c32cc2694804d5 -->\n\nLooks good to me"
-}

@@ -1,7 +1,0 @@
-{
-  "action": "approve",
-  "pr_number": 413,
-  "repo": "guyoron1/fullsend",
-  "head_sha": "ad9d6bdf727bc623d843dbb77f759c8e78f71529",
-  "body": "<!-- **Head SHA:** ad9d6bdf727bc623d843dbb77f759c8e78f71529 -->\n\n## Review — approve\n\n**PR:** #413 — docs(#373): add backlink guidance for new problem docs\n**Author:** fullsend-ai-coder[bot]\n**Scope:** AGENTS.md, README.md (2 additions, 1 deletion)\n\n### Summary\n\nClean documentation change that adds a new bullet to the AGENTS.md problem-doc section requiring authors to search existing docs for topic references and add reciprocal backlinks in the same PR. The README.md contribution table is updated to match.\n\n### Dimension results\n\n| Dimension | Result |\n|---|---|\n| Correctness | ✅ No issues — guidance is internally consistent, correctly placed after the \"link it from README\" bullet, and technically sound |\n| Security | ✅ No issues — clean ASCII, no secrets, no injection patterns, no permission changes |\n| Intent & coherence | ✅ Properly scoped to issue #373; both AGENTS.md and README.md edits reinforce the same practice |\n| Style & conventions | ✅ New bullet follows imperative mood, dash-prefix format, backtick conventions, and em-dash patterns of surrounding content |\n| Docs currency | ✅ No staleness introduced — CONTRIBUTING.md delegates to README.md, and skill definitions don't cover problem-doc creation |\n| Cross-repo contracts | ⏭ Skipped — no API or schema changes |\n\nNo findings.\n"
-}
